@@ -109,6 +109,9 @@ input:focus{outline:2px solid #11111122}
 .yrlab{font-weight:600;font-size:13px;color:var(--muted)}
 .grid2>*{min-width:0}.panel,.box{max-width:100%}
 #msel{max-width:100%;overflow-x:auto}
+.mpills{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}
+.yrsel{flex:none;appearance:none;-webkit-appearance:none;border:0;border-radius:999px;background-color:var(--red);color:#fff;font:700 15px Inter,sans-serif;padding:8px 30px 8px 16px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5l5 5 5-5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'/></svg>");background-repeat:no-repeat;background-position:right 12px center}
+.yrsel option{color:#111;background:#fff}
 .ov>*{min-width:0}.bars{overflow-x:auto}
 .rbars{overflow-x:auto}.rbars .b{min-width:28px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#111;color:#fff;border-radius:12px;padding:11px 18px;font:600 14px Inter,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90vw}
@@ -147,7 +150,7 @@ input:focus{outline:2px solid #11111122}
  <div id="overview">
   <div class="grid2" id="ovgrid">
    <div class="panel" id="ovbox">
-    <div class="bh"><h2>Spending</h2><div class="seg" id="msel"></div></div>
+    <div class="bh"><h2>Spending</h2><div class="mpills"><select class="yrsel" id="my" aria-label="Year"></select><div class="seg" id="msel"></div></div></div>
     <div class="ov">
      <div class="donut" id="donut"></div>
      <div style="flex:1;min-width:200px"><div class="muted" id="ovlabel"></div><div class="big" id="ovamt"></div><div class="delta" id="ovdelta"></div>
@@ -366,6 +369,7 @@ const yearMonths=y=>Array.from({length:12},(_,i)=>y+'-'+String(i+1).padStart(2,'
 function render(){toggles();const {M,C}=agg();
  const ys=yearsAvail();if(!selYear||!ys.includes(selYear))selYear=String(new Date().getFullYear());
  const fy=document.getElementById('fy');fy.innerHTML=ys.map(y=>'<option'+(y===selYear?' selected':'')+'>'+y+'</option>').join('');
+ document.getElementById('my').innerHTML=fy.innerHTML;
  const ym=yearMonths(selYear);
  const ms=ym.filter(m=>D.months.includes(m));
  const tot=m=>M[m]?M[m].personal+(st.care?M[m].care:0)+(st.biz?M[m].business:0):0;
@@ -585,7 +589,9 @@ window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#cat='))d
  const id=location.hash.slice(1);const el=document.getElementById(id);if(el)el.scrollIntoView();document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.nav===id))}});
 window.addEventListener('scroll',()=>{if(location.hash.startsWith('#cat='))return;let cur='overview';['overview','recurring','spending','transactions'].forEach(id=>{const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<160)cur=id});
  document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.nav===cur));document.getElementById('ptitle').textContent={overview:'Dashboard',recurring:'Recurring',spending:'Spending',transactions:'Transactions'}[cur]});
-document.getElementById('fy').addEventListener('change',e=>{selYear=e.target.value;selMonth=null;yearSel=null;render()});
+function pickYear(y){const mo=selMonth?selMonth.slice(5):null;selYear=y;if(mo)selMonth=y+'-'+mo;yearSel=null;render()}
+document.getElementById('fy').addEventListener('change',e=>pickYear(e.target.value));
+document.getElementById('my').addEventListener('change',e=>pickYear(e.target.value));
 async function load(){D=await (await fetch('data.json',{cache:'no-store'})).json();ALIAS=null;document.getElementById('gen').textContent='Updated '+D.gen;render();
  if(location.hash.startsWith('#cat='))detail(decodeURIComponent(location.hash.slice(5)));
  else if(location.hash.length>1){const el=document.getElementById(location.hash.slice(1));if(el)el.scrollIntoView()}}
