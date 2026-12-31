@@ -106,6 +106,11 @@ input:focus{outline:2px solid #11111122}
 .chartbox svg{width:100%;height:auto;display:block}.chartbox text{fill:#8a8a93;font:11px Inter,sans-serif}
 .backbtn{display:block;width:100%;max-width:420px;border:2px solid #111111;border-radius:14px;padding:16px 28px;font:700 20px Inter,sans-serif;color:#111111;background:#fff;cursor:pointer;text-decoration:none;margin:18px 0 16px;text-align:center}
 .tag{font-size:11px;border-radius:6px;padding:1px 6px;background:var(--soft);color:#555;margin-left:6px}
+.yrlab{font-weight:600;font-size:13px;color:var(--muted)}
+.grid2>*{min-width:0}.panel,.box{max-width:100%}
+#msel{max-width:100%;overflow-x:auto}
+.ov>*{min-width:0}.bars{overflow-x:auto}
+.rbars{overflow-x:auto}.rbars .b{min-width:28px}
 .mobnav{display:none}
 @media (max-width:860px){
  .side{display:none}
@@ -135,7 +140,7 @@ input:focus{outline:2px solid #11111122}
 <div class="main">
 <div class="mobnav"><a href="#overview">Dashboard</a><a href="#recurring">Recurring</a><a href="#spending">Spending</a><a href="#transactions">Transactions</a></div>
 <div id="main">
- <div class="top"><h1 id="ptitle">Dashboard</h1><div class="pills" id="toggles"></div></div>
+ <div class="top"><h1 id="ptitle">Dashboard</h1><div class="pills"><label class="yrlab" for="fy">Year</label><select class="f" id="fy" aria-label="Year"></select><span id="toggles" class="pills"></span></div></div>
 
  <div id="overview">
   <div class="grid2" id="ovgrid">
@@ -187,7 +192,7 @@ const ml=m=>MN[m.slice(5)]+' '+m.slice(0,4);
 const $=v=>(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const $0=v=>(v<0?'-':'')+'$'+Math.round(Math.abs(v)).toLocaleString('en-US');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const st={care:localStorage.st_care==='1',biz:localStorage.st_biz==='1'};
+const st={care:localStorage.st_care==='1',biz:localStorage.st_biz==='1',tax:localStorage.st_tax==='1'};
 
 /* ---------- categories, icons, colors (Rocket Money palette) ---------- */
 const CATS=['Auto & Transport','Bills & Utilities','Business','Cash & Checks','Charitable Donations','Credit Card Payment','Dining & Drinks','Education','Entertainment & Rec.','Family Care','Fees','Gifts','Groceries','Health & Wellness','Home & Garden','Ignore','Income','Internal Transfers','Investment','Legal','Loan Payment','Medical','Personal Care','Pets','Reimbursement','Savings Transfer','Shopping','Software & Tech','Taxes','Travel & Vacation','Uncategorized'];
@@ -302,7 +307,9 @@ function changed(t){return ecat(t)!==t[2]}
 function included(t){const c=ecat(t);
  if(changed(t)){if(NONSPEND.has(c))return false}
  else if(t[5]!=='spending')return false;
- if(t[6]==='care'&&!st.care)return false;if(t[6]==='business'&&!st.biz)return false;return true}
+ if(t[6]==='care'&&!st.care)return false;if(t[6]==='business'&&!st.biz)return false;
+ if(c==='Taxes'&&!st.tax)return false;
+ return true}
 function visibleTx(t){if(t[6]==='care'&&!st.care)return false;if(t[6]==='business'&&!st.biz)return false;return true}
 function rz(t,K){const W=JSON.parse(localStorage[K]||'{}'),ths=[...t.querySelectorAll('thead th')],tw=()=>t.style.width=ths.reduce((a,_,j)=>a+(W[j]||0),0)+'px';
  if(!ths.length)return;
@@ -326,6 +333,7 @@ function freqSelect(r){const f=rfreq(r),b=baseFreq(r),opts=(b?[]:['<option value
 function toggles(){document.getElementById('toggles').innerHTML=
  '<button class="pill'+(st.care?' on':'')+'" onclick="st.care=!st.care;localStorage.st_care=st.care?1:0;render()">Mom\'s care &amp; Synovus</button>'+
  '<button class="pill'+(st.biz?' on':'')+'" onclick="st.biz=!st.biz;localStorage.st_biz=st.biz?1:0;render()">Ryan Sci meals &amp; card fees</button>'+
+ '<button class="pill'+(st.tax?' on':'')+'" onclick="st.tax=!st.tax;localStorage.st_tax=st.tax?1:0;render()">Include taxes</button>'+
  (ovCount()?'<button class="pill sm" id="resetov" onclick="resetOverrides()">↺ Reset changes ('+ovCount()+')</button>':'')}
 function resetOverrides(){OV={tx:{},rc:{},rf:{},custom:[]};saveOV();fcBuilt=false;render()}
 
@@ -335,28 +343,38 @@ function agg(){const M={},C={};D.months.forEach(m=>{M[m]={personal:0,care:0,busi
  OV.custom.forEach(c=>{C[c.name]=C[c.name]||{}});
  return {M,C}}
 
-let selMonth=null;
-function render(){toggles();const {M,C}=agg();const ms=D.months;
- const tot=m=>M[m].personal+(st.care?M[m].care:0)+(st.biz?M[m].business:0);
- const last=ms[ms.length-1], prev=ms[ms.length-2];
- if(!selMonth||!ms.includes(selMonth))selMonth=last;
+let selMonth=null,selYear=null;
+const yearsAvail=()=>{const ys=[...new Set(D.months.map(m=>m.slice(0,4)))];const cy=String(new Date().getFullYear());if(!ys.includes(cy))ys.push(cy);return ys.sort()};
+const yearMonths=y=>Array.from({length:12},(_,i)=>y+'-'+String(i+1).padStart(2,'0'));
+function render(){toggles();const {M,C}=agg();
+ const ys=yearsAvail();if(!selYear||!ys.includes(selYear))selYear=String(new Date().getFullYear());
+ const fy=document.getElementById('fy');fy.innerHTML=ys.map(y=>'<option'+(y===selYear?' selected':'')+'>'+y+'</option>').join('');
+ const ym=yearMonths(selYear);
+ const ms=ym.filter(m=>D.months.includes(m));
+ const tot=m=>M[m]?M[m].personal+(st.care?M[m].care:0)+(st.biz?M[m].business:0):0;
+ if(!ms.length){
+  document.getElementById('cards').innerHTML='<div class="card" id="avgcard"><div class="l">Avg monthly spend</div><div class="v">$0.00</div></div>';
+ }
+
+ const last=ms.length?ms[ms.length-1]:ym[0], prev=ms.length>1?ms[ms.length-2]:null;
+ if(!selMonth||!ym.includes(selMonth))selMonth=last;
  const lastDay=D.tx.reduce((a,t)=>t[0]>a?t[0]:a,'');
  const lastFull=(()=>{const [y,mo]=last.split('-').map(Number);return lastDay>=last+'-'+String(new Date(y,mo,0).getDate()).padStart(2,'0')})();
- const fullMs=lastFull?ms.slice():ms.slice(0,-1);
+ const fullMs=(lastFull?ms.slice():ms.slice(0,-1));
  const avgFull=fullMs.reduce((a,m)=>a+tot(m),0)/Math.max(1,fullMs.length);
- const avgMs=ms.slice(0,-1); const avg=avgMs.reduce((a,m)=>a+tot(m),0)/Math.max(1,avgMs.length);
+ const avgMs=ms.length>1?ms.slice(0,-1):ms.slice(); const avg=avgMs.reduce((a,m)=>a+tot(m),0)/Math.max(1,avgMs.length);
  document.getElementById('cards').innerHTML=[
-  ['Latest month · '+ml(last),tot(last)],['Previous month · '+ml(prev),tot(prev)],['Avg / month · '+ml(avgMs[0])+'–'+ml(avgMs[avgMs.length-1]),avg],
-  ['Total · '+ml(ms[0])+'–'+ml(last),ms.reduce((a,m)=>a+tot(m),0)]
+  ['Latest month · '+ml(last),tot(last)],['Previous month'+(prev?' · '+ml(prev):''),prev?tot(prev):0],['Avg / month'+(avgMs.length?' · '+ml(avgMs[0])+'–'+ml(avgMs[avgMs.length-1]):''),avg],
+  ['Total · '+selYear,ms.reduce((a,m)=>a+tot(m),0)]
  ].map(([l,v])=>'<div class="card"><div class="l">'+esc(l)+'</div><div class="v">'+$(v)+'</div></div>').join('')+
- '<div class="card" id="avgcard"><div class="l">Avg monthly spend</div><div class="v">'+$(avgFull)+'</div><div class="s">'+esc(ml(fullMs[0])+'–'+ml(fullMs[fullMs.length-1]))+'</div></div>';
- overview(ms,tot,C);
+ '<div class="card" id="avgcard"><div class="l">Avg monthly spend</div><div class="v">'+$(avgFull)+'</div><div class="s">'+esc(fullMs.length?ml(fullMs[0])+'–'+ml(fullMs[fullMs.length-1]):selYear)+'</div></div>';
+ overview(ym,tot,C,ms);
  // category table
  const sumc=c=>ms.reduce((s,m)=>s+((C[c]||{})[m]||0),0);
  const cats=Object.keys(C).sort((a,b)=>sumc(b)-sumc(a)||a.localeCompare(b));
  let h='<thead><tr><th class="t">Category</th>'+ms.map(m=>'<th>'+ml(m)+'</th>').join('')+'<th>Total</th><th>Avg / month</th></tr></thead><tbody>';
- cats.forEach(c=>{const s=sumc(c);h+='<tr><td class="t" data-v="'+esc(c)+'"><a class="catlink" href="#cat='+encodeURIComponent(c)+'">'+catIcon(c)+' '+esc(c)+'</a></td>'+ms.map(m=>tdn((C[c]||{})[m]||0)).join('')+tdn(s)+tdn(s/ms.length)+'</tr>'});
- h+='</tbody><tfoot><tr><td class="t">TOTAL</td>'+ms.map(m=>tdn(tot(m))).join('')+tdn(ms.reduce((a,m)=>a+tot(m),0))+tdn(ms.reduce((a,m)=>a+tot(m),0)/ms.length)+'</tr></tfoot>';
+ cats.forEach(c=>{const s=sumc(c);h+='<tr><td class="t" data-v="'+esc(c)+'"><a class="catlink" href="#cat='+encodeURIComponent(c)+'">'+catIcon(c)+' '+esc(c)+'</a></td>'+ms.map(m=>tdn((C[c]||{})[m]||0)).join('')+tdn(s)+tdn(s/Math.max(1,ms.length))+'</tr>'});
+ h+='</tbody><tfoot><tr><td class="t">TOTAL</td>'+ms.map(m=>tdn(tot(m))).join('')+tdn(ms.reduce((a,m)=>a+tot(m),0))+tdn(ms.reduce((a,m)=>a+tot(m),0)/Math.max(1,ms.length))+'</tr></tfoot>';
  const ct=document.getElementById('cat');ct.innerHTML=h;rz(ct,'spt_colw_cat');
  // totals table
  let th='<thead><tr><th class="t">Month</th><th>Personal</th><th>Mom\'s care &amp; Synovus</th><th>Ryan Sci meals &amp; card fees</th><th>Shown total</th><th>Transactions</th></tr></thead><tbody>';
@@ -364,13 +382,13 @@ function render(){toggles();const {M,C}=agg();const ms=D.months;
  ms.forEach(m=>{th+='<tr>'+td(ml(m),'t').replace('data-v="'+ml(m)+'"','data-v="'+m+'"')+tdn(M[m].personal)+tdn(M[m].care)+tdn(M[m].business)+tdn(tot(m))+'<td data-v="'+(cnt[m]||0)+'">'+(cnt[m]||0)+'</td></tr>'});
  th+='</tbody><tfoot><tr><td class="t">TOTAL</td>'+tdn(ms.reduce((a,m)=>a+M[m].personal,0))+tdn(ms.reduce((a,m)=>a+M[m].care,0))+tdn(ms.reduce((a,m)=>a+M[m].business,0))+tdn(ms.reduce((a,m)=>a+tot(m),0))+'<td>'+ms.reduce((a,m)=>a+(cnt[m]||0),0)+'</td></tr></tfoot>';
  const tt=document.getElementById('tot');tt.innerHTML=th;rz(tt,'spt_colw_tot');
- chart(ms,tot,C,cats);yearchart(ms,tot,fullMs);
+ chart(ym,tot,C,cats);yearchart(ym,tot,fullMs,ms);
  recurring();
  filters();txTable();
  if(location.hash.startsWith('#cat='))detail(decodeURIComponent(location.hash.slice(5)));
 }
-function overview(ms,tot,C){
- const m=selMonth,i=ms.indexOf(m),pm=i>0?ms[i-1]:null;
+function overview(ms,tot,C,has){
+ const m=selMonth,i=ms.indexOf(m);let pm=null;for(let k=i-1;k>=0;k--){if(has.includes(ms[k])){pm=ms[k];break}}
  document.getElementById('msel').innerHTML=ms.map(x=>'<button data-m="'+x+'" class="'+(x===m?'on':'')+'">'+MN[x.slice(5)]+'</button>').join('');
  const cur=tot(m),pv=pm?tot(pm):null;
  document.getElementById('ovlabel').textContent=ml(m)+' spend';
@@ -386,7 +404,8 @@ function overview(ms,tot,C){
  document.getElementById('donut').innerHTML=s+'<div class="ctr"><div><b>'+$0(cur)+'</b><span>'+esc(ml(m))+'</span></div></div>';
  // monthly bars
  const mx=Math.max(1,...ms.map(x=>tot(x)));
- document.getElementById('mbars').innerHTML=ms.map(x=>'<div class="b'+(x===m?' on':'')+'" data-m="'+x+'"><em>'+$0(tot(x))+'</em><i style="height:'+Math.max(2,Math.round(tot(x)/mx*140))+'px"></i><span>'+MN[x.slice(5)]+'</span></div>').join('');
+ document.getElementById('mbars').innerHTML=ms.map(x=>'<div class="b'+(x===m?' on':'')+'" data-m="'+x+'"><em>'+(has.includes(x)?$0(tot(x)):'')+'</em><i style="height:'+(has.includes(x)?Math.max(2,Math.round(tot(x)/mx*140)):0)+'px"></i><span>'+MN[x.slice(5)]+'</span></div>').join('');
+ ['msel','mbars'].forEach(id=>{const c=document.getElementById(id),on=c.querySelector('.on');if(on&&c.scrollWidth>c.clientWidth){c.scrollLeft=Math.max(0,on.offsetLeft-c.offsetLeft-c.clientWidth/2+on.offsetWidth/2)}});
  document.getElementById('cltitle').textContent='Categories · '+ml(m);
  document.getElementById('clist').innerHTML=rows.map(([c,v])=>{const p=v>0?v/psum*100:0;return '<a class="crow" href="#cat='+encodeURIComponent(c)+'">'+catIcon(c)+'<div><div class="nm">'+esc(c)+'</div><div class="bar"><i style="width:'+Math.min(100,p).toFixed(1)+'%;background:'+ccol(c)+'"></i></div></div><div class="amt"><span class="'+(v<0?'neg':'')+'">'+$(v)+'</span><span class="pct">'+p.toFixed(0)+'%</span></div></a>'}).join('')||'<div class="muted">—</div>';
 }
@@ -394,31 +413,31 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 const PAL=['#111111','#7392fc','#3953ab','#107ce3','#79b63a','#de3341','#4caf50','#d4a72c','#d0d0d4'];
 let yearSel=null;
-function yearchart(ms,tot,fullMs){
+function yearchart(ms,tot,fullMs,has){
  const W=900,H=340,pl=76,pb=44,pt=30,pr=16;
  const vals=ms.map(m=>tot(m));
- const avg=fullMs.reduce((a,m)=>a+tot(m),0)/Math.max(1,fullMs.length);
+ const avg=fullMs.length?fullMs.reduce((a,m)=>a+tot(m),0)/fullMs.length:0;
  const max=Math.max(1,...vals,avg)*1.15;
  const Y=v=>H-pb-(H-pb-pt)*v/max;
  const slot=(W-pl-pr)/ms.length,bw=Math.min(64,slot*0.52);
- const cur=ms[ms.length-1];
+ const nowM=(()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')})();
+ const cur=ms.includes(nowM)?nowM:(has.length?has[has.length-1]:null);
  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Monthly spending by month">';
  for(let i=0;i<=4;i++){const v=max*i/4,y=Y(v);s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#eeeeee"/><text x="'+(pl-8)+'" y="'+(y+4)+'" text-anchor="end">$'+Math.round(v).toLocaleString()+'</text>'}
  ms.forEach((m,i)=>{const x=pl+slot*(i+0.5)-bw/2,v=vals[i],y=Y(Math.max(0,v));
-  const on=m===(yearSel||cur);
-  s+='<g class="yb" data-ym="'+m+'" data-v="'+v+'"><rect x="'+(pl+slot*i)+'" y="'+pt+'" width="'+slot+'" height="'+(H-pb-pt)+'" fill="transparent"/>'+
-   '<rect class="bar" x="'+x+'" y="'+y+'" width="'+bw+'" height="'+Math.max(1,H-pb-y)+'" rx="8" fill="'+(on?'#111111':'#dcdce0')+'"/>'+
-   '<text x="'+(x+bw/2)+'" y="'+(Math.abs((y-8)-(Y(avg)+4))<12?Y(avg)-8:y-8)+'" text-anchor="middle" fill="#111111" font-weight="600" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">'+$(v).replace('.00','')+'</text>'+
-   '<text x="'+(x+bw/2)+'" y="'+(H-pb+22)+'" text-anchor="middle"'+(on?' fill="#111111" font-weight="700"':'')+'>'+ml(m)+'</text></g>'});
+  const on=m===(yearSel||cur),hd=has.includes(m);
+  s+='<g class="yb" data-ym="'+m+'" data-v="'+v+'" data-h="'+(hd?1:0)+'"><rect x="'+(pl+slot*i)+'" y="'+pt+'" width="'+slot+'" height="'+(H-pb-pt)+'" fill="transparent"/>'+
+   (hd?'<rect class="bar" x="'+x+'" y="'+y+'" width="'+bw+'" height="'+Math.max(1,H-pb-y)+'" rx="8" fill="'+(on?'#111111':'#dcdce0')+'"/>'+
+   '<text x="'+(x+bw/2)+'" y="'+(Math.abs((y-8)-(Y(avg)+4))<12?Y(avg)-8:y-8)+'" text-anchor="middle" fill="#111111" font-weight="600" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">'+$(v).replace('.00','')+'</text>':'')+
+   '<text x="'+(x+bw/2)+'" y="'+(H-pb+22)+'" text-anchor="middle"'+(on?' fill="#111111" font-weight="700"':'')+'>'+MN[m.slice(5)]+'</text></g>'});
  const ay=Y(avg);
- s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+ay+'" y2="'+ay+'" stroke="#de3341" stroke-width="2" stroke-dasharray="7 6"/>';
- 
+ if(fullMs.length)s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+ay+'" y2="'+ay+'" stroke="#de3341" stroke-width="2" stroke-dasharray="7 6"/>';
  s+='</svg>';
  document.getElementById('yearchart').innerHTML=s;
- document.getElementById('yavg').innerHTML='<span style="display:inline-block;width:22px;border-top:2px dashed #de3341;vertical-align:middle;margin-right:6px"></span>Average '+$(avg);
+ document.getElementById('yavg').innerHTML=fullMs.length?'<span style="display:inline-block;width:22px;border-top:2px dashed #de3341;vertical-align:middle;margin-right:6px"></span>Average '+$(avg):'';
 }
 (function(){const tip=()=>document.getElementById('ytip');
- function showTip(g,cx,cy){const t=tip();t.hidden=false;t.textContent=ml(g.dataset.ym)+' · '+$(+g.dataset.v);const w=t.offsetWidth;t.style.left=Math.max(6,Math.min(window.innerWidth-w-6,cx-w/2))+'px';t.style.top=Math.max(6,cy-44)+'px'}
+ function showTip(g,cx,cy){const t=tip();t.hidden=false;t.textContent=ml(g.dataset.ym)+' · '+(g.dataset.h==='1'?$(+g.dataset.v):'—');const w=t.offsetWidth;t.style.left=Math.max(6,Math.min(window.innerWidth-w-6,cx-w/2))+'px';t.style.top=Math.max(6,cy-44)+'px'}
  function hide(){tip().hidden=true}
  document.addEventListener('pointermove',e=>{const g=e.target.closest&&e.target.closest('.yb');if(g&&e.pointerType!=='touch')showTip(g,e.clientX,e.clientY);else if(!g)hide()});
  document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('.yb');if(g){const r=g.getBoundingClientRect();showTip(g,r.left+r.width/2,r.top+30);yearSel=g.dataset.ym;
@@ -436,7 +455,7 @@ function chart(ms,tot,C,cats){const W=900,H=320,pl=70,pb=40,pt=16,pr=10;
   const parts=top.map((c,j)=>[c,(C[c]||{})[m]||0,ccol(c)]);if(other.length)parts.push(['Other',other.reduce((a,c)=>a+((C[c]||{})[m]||0),0),PAL[8]]);
   parts.forEach(([c,v,col])=>{if(v<=0)return;const h=(H-pb-pt)*v/max;y-=h;s+='<rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+h+'" fill="'+col+'"><title>'+esc(c)+' '+ml(m)+' '+$(v)+'</title></rect>'});
   s+='<text x="'+(x+bw/2)+'" y="'+(y-5)+'" text-anchor="middle" fill="#111111" font-weight="600">'+$(tot(m)).replace('.00','')+'</text>';
-  s+='<text x="'+(x+bw/2)+'" y="'+(H-pb+18)+'" text-anchor="middle">'+ml(m)+'</text>'});
+  s+='<text x="'+(x+bw/2)+'" y="'+(H-pb+18)+'" text-anchor="middle">'+MN[m.slice(5)]+'</text>'});
  s+='</svg>';document.getElementById('chart').innerHTML=s;
  document.getElementById('legend').innerHTML=top.map(c=>'<span class="lg" style="background:'+ccol(c)+'"></span>'+esc(c)).join('')+(other.length?'<span class="lg" style="background:'+PAL[8]+'"></span>Other':'')}
 
@@ -536,6 +555,7 @@ window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#cat='))d
  const id=location.hash.slice(1);const el=document.getElementById(id);if(el)el.scrollIntoView();document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.nav===id))}});
 window.addEventListener('scroll',()=>{if(location.hash.startsWith('#cat='))return;let cur='overview';['overview','recurring','spending','transactions'].forEach(id=>{const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<160)cur=id});
  document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.nav===cur));document.getElementById('ptitle').textContent={overview:'Dashboard',recurring:'Recurring',spending:'Spending',transactions:'Transactions'}[cur]});
+document.getElementById('fy').addEventListener('change',e=>{selYear=e.target.value;selMonth=null;yearSel=null;render()});
 async function load(){D=await (await fetch('data.json',{cache:'no-store'})).json();document.getElementById('gen').textContent='Updated '+D.gen;render();
  if(location.hash.startsWith('#cat='))detail(decodeURIComponent(location.hash.slice(5)));
  else if(location.hash.length>1){const el=document.getElementById(location.hash.slice(1));if(el)el.scrollIntoView()}}
