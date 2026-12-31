@@ -408,7 +408,7 @@ function yearchart(ms,tot,fullMs){
   const on=m===(yearSel||cur);
   s+='<g class="yb" data-ym="'+m+'" data-v="'+v+'"><rect x="'+(pl+slot*i)+'" y="'+pt+'" width="'+slot+'" height="'+(H-pb-pt)+'" fill="transparent"/>'+
    '<rect class="bar" x="'+x+'" y="'+y+'" width="'+bw+'" height="'+Math.max(1,H-pb-y)+'" rx="8" fill="'+(on?'#111111':'#dcdce0')+'"/>'+
-   '<text x="'+(x+bw/2)+'" y="'+(y-8)+'" text-anchor="middle" fill="#111111" font-weight="600">'+$(v).replace('.00','')+'</text>'+
+   '<text x="'+(x+bw/2)+'" y="'+(Math.abs((y-8)-(Y(avg)+4))<12?Y(avg)-8:y-8)+'" text-anchor="middle" fill="#111111" font-weight="600" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">'+$(v).replace('.00','')+'</text>'+
    '<text x="'+(x+bw/2)+'" y="'+(H-pb+22)+'" text-anchor="middle"'+(on?' fill="#111111" font-weight="700"':'')+'>'+ml(m)+'</text></g>'});
  const ay=Y(avg);
  s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+ay+'" y2="'+ay+'" stroke="#de3341" stroke-width="2" stroke-dasharray="7 6"/>';
