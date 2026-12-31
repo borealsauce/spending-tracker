@@ -63,6 +63,11 @@ a{color:inherit}
 .crow .bar i{display:block;height:100%;border-radius:3px}
 .crow .amt{text-align:right;font-weight:600}
 .crow .pct{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.cltitle{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.clsel{appearance:none;-webkit-appearance:none;border:1px solid var(--line);border-radius:999px;background:#fff;color:#111;font:600 14px Inter,sans-serif;padding:5px 26px 5px 12px;cursor:pointer;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5l5 5 5-5' fill='none' stroke='%23111' stroke-width='2' stroke-linecap='round'/></svg>");background-repeat:no-repeat;background-position:right 9px center}
+.myseg{background:var(--soft)}
+.myseg button{padding:6px 14px}
+.myseg button.on{background:var(--red);color:#fff;box-shadow:none}
 .ci{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;font-size:16px;flex:none}
 .ci.sq{border-radius:9px}
 .av{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font-weight:700;font-size:12px;color:#fff;flex:none;margin-right:10px;vertical-align:middle}
@@ -157,7 +162,7 @@ input:focus{outline:2px solid #11111122}
       <div class="bars" id="mbars"></div></div>
     </div>
    </div>
-   <div class="panel" id="clbox"><div class="bh"><h2 id="cltitle">Categories</h2></div><div class="clist" id="clist"></div></div>
+   <div class="panel" id="clbox"><div class="bh"><h2 id="cltitle" class="cltitle">Categories</h2><div class="seg myseg" id="clmode" role="group" aria-label="Month or year"><button type="button" data-cm="month">Month</button><button type="button" data-cm="year">Year</button></div></div><div class="clist" id="clist"></div></div>
   </div>
   <div class="cards" id="cards" data-boxdrag></div>
  </div>
@@ -364,6 +369,11 @@ function agg(){const M={},C={};D.months.forEach(m=>{M[m]={personal:0,care:0,busi
  return {M,C}}
 
 let selMonth=null,selYear=null;
+let catMode=localStorage.st_catmode==='year'?'year':'month';
+function catHeader(ms,m){const h=document.getElementById('cltitle');
+ if(catMode==='year')h.innerHTML='Categories · '+esc(selYear);
+ else h.innerHTML='Categories · <select class="clsel" id="clmonth" aria-label="Month">'+ms.map(x=>'<option value="'+x+'"'+(x===m?' selected':'')+'>'+MN[x.slice(5)]+' '+x.slice(0,4)+'</option>').join('')+'</select>';
+ document.querySelectorAll('#clmode button').forEach(b=>b.classList.toggle('on',b.dataset.cm===catMode))}
 const yearsAvail=()=>{const ys=[...new Set(D.months.map(m=>m.slice(0,4)))];const cy=String(new Date().getFullYear());if(!ys.includes(cy))ys.push(cy);return ys.sort()};
 const yearMonths=y=>Array.from({length:12},(_,i)=>y+'-'+String(i+1).padStart(2,'0'));
 function render(){toggles();const {M,C}=agg();
@@ -416,7 +426,7 @@ function overview(ms,tot,C,has){
  document.getElementById('ovamt').textContent=$(cur);
  const dl=document.getElementById('ovdelta');
  if(pv!=null){const d=cur-pv,p=pv?Math.abs(d/pv*100):0;dl.textContent=(d>=0?'▲ ':'▼ ')+$(Math.abs(d))+' ('+p.toFixed(0)+'%) vs '+ml(pm);dl.className='delta '+(d>=0?'up':'down')}else{dl.textContent='';}
- const rows=Object.keys(C).map(c=>[c,(C[c]||{})[m]||0]).filter(r=>r[1]!==0||OV.custom.some(k=>k.name===r[0])).sort((a,b)=>b[1]-a[1]);
+ let rows=Object.keys(C).map(c=>[c,(C[c]||{})[m]||0]).filter(r=>r[1]!==0||OV.custom.some(k=>k.name===r[0])).sort((a,b)=>b[1]-a[1]);
  const pos=rows.filter(r=>r[1]>0),psum=pos.reduce((a,r)=>a+r[1],0)||1;
  // donut
  let acc=0,stops=[];
@@ -427,10 +437,13 @@ function overview(ms,tot,C,has){
  const mx=Math.max(1,...ms.map(x=>tot(x)));
  document.getElementById('mbars').innerHTML=ms.map(x=>'<div class="b'+(x===m?' on':'')+'" data-m="'+x+'"><em>'+(has.includes(x)?$0(tot(x)):'')+'</em><i style="height:'+(has.includes(x)?Math.max(2,Math.round(tot(x)/mx*140)):0)+'px"></i><span>'+MN[x.slice(5)]+'</span></div>').join('');
  ['msel','mbars'].forEach(id=>{const c=document.getElementById(id),on=c.querySelector('.on');if(on&&c.scrollWidth>c.clientWidth){c.scrollLeft=Math.max(0,on.offsetLeft-c.offsetLeft-c.clientWidth/2+on.offsetWidth/2)}});
- document.getElementById('cltitle').textContent='Categories · '+ml(m);
+ catHeader(ms,m);
+ if(catMode==='year'){const yr=ms.filter(x=>has.includes(x));rows=Object.keys(C).map(c=>[c,yr.reduce((s,x)=>s+((C[c]||{})[x]||0),0)]).filter(r=>r[1]!==0||OV.custom.some(k=>k.name===r[0])).sort((a,b)=>b[1]-a[1]);const yp=rows.filter(r=>r[1]>0);const ys=yp.reduce((a,r)=>a+r[1],0)||1;document.getElementById('clist').innerHTML=rows.map(([c,v])=>{const p=v>0?v/ys*100:0;return '<a class="crow" href="#cat='+encodeURIComponent(c)+'">'+catIcon(c)+'<div><div class="nm">'+esc(c)+'</div><div class="bar"><i style="width:'+Math.min(100,p).toFixed(1)+'%;background:'+ccol(c)+'"></i></div></div><div class="amt"><span class="'+(v<0?'neg':'')+'">'+$(v)+'</span><span class="pct">'+p.toFixed(0)+'%</span></div></a>'}).join('')||'<div class="muted">—</div>';return}
  document.getElementById('clist').innerHTML=rows.map(([c,v])=>{const p=v>0?v/psum*100:0;return '<a class="crow" href="#cat='+encodeURIComponent(c)+'">'+catIcon(c)+'<div><div class="nm">'+esc(c)+'</div><div class="bar"><i style="width:'+Math.min(100,p).toFixed(1)+'%;background:'+ccol(c)+'"></i></div></div><div class="amt"><span class="'+(v<0?'neg':'')+'">'+$(v)+'</span><span class="pct">'+p.toFixed(0)+'%</span></div></a>'}).join('')||'<div class="muted">—</div>';
 }
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-m]');if(b){selMonth=b.dataset.m;render()}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cm]');if(b){catMode=b.dataset.cm;localStorage.st_catmode=catMode;render();return}
+ const b2=e.target.closest&&e.target.closest('[data-m]');if(b2){selMonth=b2.dataset.m;render()}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='clmonth'){selMonth=e.target.value;render()}});
 
 const PAL=['#111111','#7392fc','#3953ab','#107ce3','#79b63a','#de3341','#4caf50','#d4a72c','#d0d0d4'];
 let yearSel=null;
