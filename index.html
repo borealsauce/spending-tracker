@@ -153,6 +153,13 @@ td.delc,th.delc{width:44px;min-width:44px;text-align:center;padding-left:4px;pad
 .ychart .yb{cursor:pointer}.ychart .yb:hover rect.bar{opacity:.85}
 .ytip{position:fixed;z-index:50;background:#111;color:#fff;border-radius:10px;padding:7px 11px;font:600 12px Inter,sans-serif;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .ci svg{display:block}
+.edc{cursor:text}
+.edv,.edv .tx,.edv span{color:#7c3aed!important}
+.edc input.edin{width:100%;min-width:70px;box-sizing:border-box;font:inherit;padding:2px 4px;border:1px solid #7c3aed;border-radius:6px}
+.resetedits{display:inline-block;margin-top:10px;font-size:12px;color:#6b6b76;text-decoration:underline;cursor:pointer;background:none;border:0;padding:0}
+.delmenu{position:fixed;z-index:1100;background:#fff;border:1px solid #ddd;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:4px;display:flex;flex-direction:column;min-width:200px}
+.delmenu button{border:0;background:none;text-align:left;padding:8px 12px;font:600 13px Inter,sans-serif;border-radius:8px;cursor:pointer;color:#222}
+.delmenu button:hover{background:#fdecec;color:#de3341}
 </style></head><body>
 <aside class="side">
  <div class="brand"><span class="rk">🚀</span><div>Spending<small>Tracker</small></div></div>
@@ -202,7 +209,7 @@ td.delc,th.delc{width:44px;min-width:44px;text-align:center;padding-left:4px;pad
  <div id="transactions">
   <div class="box" id="txbox"><h2>Transactions</h2>
    <div class="filters"><input class="f" id="q" placeholder="Search merchant" size="24"><select class="f" id="fm"></select><select class="f" id="fc"></select><select class="f" id="fa"></select><select class="f" id="fs"><option value="spending">Spending</option><option value="">All</option><option value="transfer">Transfers</option><option value="card payment">Card payments</option><option value="investment">Investments</option><option value="income">Income</option><option value="ignored">Ignored</option></select><span class="muted" id="txcount"></span><button class="pill sm" id="more" onclick="txLimit+=300;txTable()">Show more</button><button class="pill sm" id="showdel" type="button" style="display:none">Show deleted (0)</button></div>
-   <div class="scroll"><table id="tx"></table></div></div>
+   <div class="scroll"><table id="tx"></table></div><button type="button" class="resetedits" id="resetedits">Reset edits</button></div>
  </div>
 </div>
 <div id="detail" style="display:none">
@@ -269,7 +276,7 @@ const SVG={
 const ICONS=['tag','car','receipt','case','cash','heart','card','food','grad','film','family','bank','gift','cart','health','home','cash','chart','med','care','paw','bag','laptop','plane','food','laptop','car','film','grad','care','paw','health','film','med','tag','home'];
 const NONSPEND=new Set(['Internal Transfers','Investment','Income','Savings Transfer','Credit Card Payment','Ignore','Reimbursement']);
 const OK='spt_overrides_v1';
-let OV=(()=>{try{const o=JSON.parse(localStorage[OK]||'{}');return {tx:o.tx||{},rc:o.rc||{},rf:o.rf||{},custom:o.custom||[],mr:o.mr||{},del:o.del||{},rdel:o.rdel||{},ty:o.ty||{},tmr:o.tmr||{},tys:o.tys||{},ct:o.ct||[],rt:o.rt||{},crt:o.crt||[]}}catch(e){return {tx:{},rc:{},rf:{},custom:[],mr:{},del:{},rdel:{},ty:{},tmr:{},tys:{},ct:[],rt:{},crt:[]}}})();
+let OV=(()=>{try{const o=JSON.parse(localStorage[OK]||'{}');return {tx:o.tx||{},rc:o.rc||{},rf:o.rf||{},custom:o.custom||[],mr:o.mr||{},del:o.del||{},rdel:o.rdel||{},ty:o.ty||{},tmr:o.tmr||{},tys:o.tys||{},ct:o.ct||[],rt:o.rt||{},crt:o.crt||[],ed:o.ed||{}}}catch(e){return {tx:{},rc:{},rf:{},custom:[],mr:{},del:{},rdel:{},ty:{},tmr:{},tys:{},ct:[],rt:{},crt:[]}}})();
 const saveOV=()=>localStorage[OK]=JSON.stringify(OV);
 const ovCount=()=>Object.keys(OV.tx).length+Object.keys(OV.rc).length+Object.keys(OV.rf).length+OV.custom.length+Object.keys(OV.mr||{}).length+Object.keys(OV.del||{}).length+Object.keys(OV.rdel||{}).length+Object.keys(OV.ty||{}).length+Object.keys(OV.tmr||{}).length+Object.keys(OV.tys||{}).length+(OV.ct||[]).length+Object.keys(OV.rt||{}).length+(OV.crt||[]).length;
 function allCats(){return CATS.concat(OV.custom.map(c=>c.name).filter(n=>!CATS.includes(n)))}
@@ -291,7 +298,7 @@ function avatar(n){let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;retur
 /* ---------- recurring helpers ---------- */
 const FREQS=['weekly','every 2 weeks','twice a month','monthly','quarterly','every 6 months','yearly'];
 const FMULT={'weekly':52/12,'every 2 weeks':26/12,'twice a month':2,'monthly':1,'quarterly':1/3,'every 6 months':1/6,'yearly':1/12};
-const rkey=r=>r[0]+'|'+r[6];
+const rkey=r=>r.okey||(r[0]+'|'+r[6]);
 function baseFreq(r){return r[2]==='Monthly'?'monthly':r[2]==='Annual'?'yearly':''}
 function rfreq(r){return OV.rf[rkey(r)]||baseFreq(r)}
 function rcat(r){return OV.rc[rkey(r)]||r[4]}
@@ -326,11 +333,11 @@ const RMATCH={
  'Hulu':/^Hulu/i,'Netflix':/^Netflix/i,'Patreon':/^Patreon/i,'Zoho':/^Zoho/i,'Bill Pay Amanda (May)':/^BILL PAY Amanda/i,'Bill Pay Amanda (Oct)':/^BILL PAY Amanda/i,
  'Bill Pay Ramiro':/Ramiro/i,'Charter Spectrum':/^Spectrum/i,'Microsoft Store':/^Microsoft/i,'Northwestern Mutual Life Insurance':/^Northwestern/i,
  'Republic Services':/^Republic Services/i,'San Diego Gas & Electric':/^San Diego Gas/i,'State Farm':/^State Farm/i,'Verizon Wireless':/^Verizon/i,
- 'Vision Service Plan':/^VSP/i,'Citibank Credit Card Payment':/^Citibank Credit Card Payment/i,'Bilt Card Housing (1 of 2)':/^BILT CARD HOUSING/i,
- 'Bilt Card Housing (2 of 2)':/^BILT CARD HOUSING/i,'Tesla Insurance':/^Tesla Insurance/i};
+ 'Vision Service Plan':/^VSP/i,'Citibank Credit Card Payment':/^Citibank Credit Card Payment/i,'Bilt Housing – Mortgage':/^Bilt Housing – Mortgage$/i,
+ 'Bilt Housing – Popeye':/^Bilt Housing – Popeye$/i,'Tesla Insurance':/^Tesla Insurance/i};
 function billCatFor(t){for(const r of D.recurring){const k=rkey(r);if(!OV.rc[k])continue;const re=RMATCH[r[0]];if(re&&(re.test(t[1])||re.test(t[7]||'')))return OV.rc[k]}return null}
-const BILLGROUP={'Bill Pay Amanda (May)':'Amanda bill pay','Bill Pay Amanda (Oct)':'Amanda bill pay','Bilt Card Housing (1 of 2)':'Bilt Card Housing','Bilt Card Housing (2 of 2)':'Bilt Card Housing'};
-function billFor(t){for(const r of D.recurring){const re=RMATCH[r[0]];if(re&&(re.test(t[1])||re.test(t[7]||'')))return r}return null}
+const BILLGROUP={'Bill Pay Amanda (May)':'Amanda bill pay','Bill Pay Amanda (Oct)':'Amanda bill pay'};
+function billFor(t){const o=origTx(t);for(const r of D.recurring){const ro=origR(r);const re=RMATCH[ro[0]];if(re&&(re.test(o[1])||re.test(o[7]||'')))return r}return null}
 function normMerchant(n){return String(n||'').toUpperCase().replace(/&/g,' AND ').replace(/[^A-Z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()}
 let ALIAS=null;
 function stripProc(s){return s.replace(/^(SP|RBT|FSP|TST|LS|SQ|IC|GDP) /,'')}
@@ -342,7 +349,19 @@ function buildAlias(){ALIAS={};const par={};const names=new Set(D.tx.map(t=>norm
   if(Math.min(A.length,B.length)>=4&&(A.startsWith(B)||B.startsWith(A)))par[f(m)]=f(r)});
  names.forEach(m=>{const s=stripProc(m);if(s===m)return;let best=null;names.forEach(n=>{if(n!==m&&n.length>=4&&(s===n||s.startsWith(n+' '))&&(!best||n.length>best.length))best=n});if(best)par[f(m)]=f(best)});
  names.forEach(x=>{ALIAS[x]=f(x)})}
-function mkey(t){const r=billFor(t);if(r)return 'bill:'+(BILLGROUP[r[0]]||r[0]);if(!ALIAS)buildAlias();const n=normMerchant(t[1]);return 'm:'+(ALIAS[n]||ALIAS[stripProc(n)]||n)}
+let TX0=null,RC0=null;
+function snapshot0(){if(TX0)return;TX0={};D.tx.forEach(t=>{TX0[t[8]]=t.slice()});RC0={};D.recurring.forEach(r=>{r.okey=r[0]+'|'+r[6];RC0[r.okey]=r.slice()})}
+function origTx(t){return (TX0&&TX0[t[8]])||t}
+function origR(r){return (RC0&&RC0[rkey(r)])||r}
+function applyEdits(){snapshot0();const E=OV.ed||{};const tx=E.tx||{},mn=E.mn||{},rc=E.rc||{};
+ D.tx.forEach(t=>{const o=TX0[t[8]];if(!o)return;for(let i=0;i<o.length;i++)t[i]=o[i];const e=tx[t[8]];if(e){if(e.d)t[0]=e.d;if(e.a!==undefined)t[4]=e.a;if(e.ac!==undefined)t[3]=e.ac}});
+ D.tx.forEach(t=>{const k=mkey(t);if(mn[k])t[1]=mn[k]});
+ D.recurring.forEach(r=>{const k=rkey(r),o=RC0[k];if(!o)return;for(let i=0;i<o.length;i++)r[i]=o[i];const e=rc[k];if(e){if(e.n)r[0]=e.n;if(e.a!==undefined)r[1]=e.a;if(e.ac!==undefined)r[6]=e.ac;if(e.nd)r[3]=e.nd}});}
+function edTx(t,f){const e=OV.ed&&OV.ed.tx&&OV.ed.tx[t[8]];return !!(e&&e[f]!==undefined)}
+function edMn(t){const k=mkey(t);return !!(OV.ed&&OV.ed.mn&&OV.ed.mn[k])}
+function edRc(r,f){const e=OV.ed&&OV.ed.rc&&OV.ed.rc[rkey(r)];return !!(e&&e[f]!==undefined)}
+function ecell(kind,id,field,val,html,cls,edited){return '<td class="'+(cls||'')+' edc'+(edited?' edv':'')+'" data-v="'+esc(val)+'" data-ek="'+kind+'" data-id="'+esc(id)+'" data-ef="'+field+'" title="Click to edit">'+html+'</td>'}
+function mkey(t){const r=billFor(t);if(r){const rn=origR(r)[0];return 'bill:'+(BILLGROUP[rn]||rn)}if(!ALIAS)buildAlias();const n=normMerchant(origTx(t)[1]);return 'm:'+(ALIAS[n]||ALIAS[stripProc(n)]||n)}
 function mlabel(t){const r=billFor(t);return r?(BILLGROUP[r[0]]||r[0]):t[1]}
 function ecat(t){const mr=OV.mr||{};const k=mkey(t);if(mr[k])return mr[k];return OV.tx[t[8]]||billCatFor(t)||t[2]}
 function changed(t){return ecat(t)!==t[2]}
@@ -411,7 +430,7 @@ function catHeader(ms,m){const h=document.getElementById('cltitle');
  const sa=document.getElementById('showall');sa.classList.toggle('on',showAll);sa.textContent=showAll?'Show categories':'Show all'}
 const yearsAvail=()=>{const ys=[...new Set(D.months.map(m=>m.slice(0,4)))];const cy=String(new Date().getFullYear());if(!ys.includes(cy))ys.push(cy);return ys.sort()};
 const yearMonths=y=>Array.from({length:12},(_,i)=>y+'-'+String(i+1).padStart(2,'0'));
-function render(){toggles();const {M,C}=agg();
+function render(){applyEdits();toggles();const {M,C}=agg();
  const ys=yearsAvail();if(!selYear||!ys.includes(selYear)){selYear=String(new Date().getFullYear())}
  const fy={};fy.innerHTML=ys.map(y=>'<option'+(y===selYear?' selected':'')+'>'+y+'</option>').join('');
  document.getElementById('my').innerHTML=fy.innerHTML;
@@ -531,7 +550,7 @@ function chart(ms,tot,C,cats){const W=900,H=320,pl=70,pb=40,pt=16,pr=10;
  s+='</svg>';document.getElementById('chart').innerHTML=s;
  document.getElementById('legend').innerHTML=top.map(c=>'<span class="lg" style="background:'+ccol(c)+'"></span>'+esc(c)).join('')+(other.length?'<span class="lg" style="background:'+PAL[8]+'"></span>Other':'')}
 
-const me=r=>{const f=rfreq(r);return f?(FMULT[f]||0)*r[1]:0};
+const me=r=>{const e=OV.ed&&OV.ed.rc&&OV.ed.rc[rkey(r)];if(e&&e.me!==undefined)return e.me;const f=rfreq(r);return f?(FMULT[f]||0)*r[1]:0};
 let recView='all';
 function recurring(){
  const order={'Subscription':0,'Bill':1,'Utility':1,'Credit Card Payment':2,'Other':3};
@@ -543,10 +562,10 @@ function recurring(){
  let h='<thead><tr><th class="t">Name</th><th class="t">Frequency</th><th>Amount</th><th class="t">Next due</th><th class="t">Category</th><th class="t">Type</th><th class="t">Account</th><th>Monthly equiv.</th><th class="delc" aria-label="Delete"></th></tr></thead><tbody>';
  let grp=null;
  list.forEach(({r,nd})=>{
-  h+='<tr>'+'<td class="t" data-v="'+esc(r[0])+'"><span class="mname">'+avatar(r[0])+'<span class="tx">'+esc(r[0])+'</span></span></td>'+
-   '<td class="t" data-v="'+esc(rfreq(r)||r[2])+'">'+freqSelect(r)+'</td>'+tdn(r[1])+
-   '<td class="t" data-v="'+(nd.d?iso(nd.d):'')+'">'+(nd.d?esc(relDue(nd.d))+' <span class="muted">'+iso(nd.d)+'</span>':'<span class="muted">—</span>')+'</td>'+
-   '<td class="t" data-v="'+esc(rcat(r))+'">'+catSelect('rc',rkey(r),rcat(r),!!OV.rc[rkey(r)])+'</td>'+'<td class="t" data-v="'+esc(rtype(r))+'">'+rtypeSelect(r)+'</td>'+td(r[6],'t')+tdn(me(r))+(showDelRec?'<td class="delc"><button type="button" class="restorebtn" data-rrestore="'+esc(rkey(r))+'">Restore</button></td>':'<td class="delc"><button type="button" class="delbtn" data-rdel="'+esc(rkey(r))+'" title="Delete" aria-label="Delete recurring item">×</button></td>')+'</tr>'});
+  h+='<tr>'+'<td class="t edc'+(edRc(r,'n')?' edv':'')+'" data-v="'+esc(r[0])+'" data-ek="rc" data-id="'+esc(rkey(r))+'" data-ef="n" title="Click to edit"><span class="mname">'+avatar(r[0])+'<span class="tx">'+esc(r[0])+'</span></span></td>'+
+   '<td class="t" data-v="'+esc(rfreq(r)||r[2])+'">'+freqSelect(r)+'</td>'+'<td class="edc'+(edRc(r,'a')?' edv':'')+'" data-v="'+r[1]+'" data-ek="rc" data-id="'+esc(rkey(r))+'" data-ef="a" title="Click to edit">'+(r[1]?'<span class="'+(r[1]<0?'neg':'')+'">'+$(r[1])+'</span>':'<span class="muted">—</span>')+'</td>'+
+   '<td class="t edc'+(edRc(r,'nd')?' edv':'')+'" data-v="'+(nd.d?iso(nd.d):'')+'" data-ek="rc" data-id="'+esc(rkey(r))+'" data-ef="nd" title="Click to edit">'+(nd.d?esc(relDue(nd.d))+' <span class="muted">'+iso(nd.d)+'</span>':'<span class="muted">—</span>')+'</td>'+
+   '<td class="t" data-v="'+esc(rcat(r))+'">'+catSelect('rc',rkey(r),rcat(r),!!OV.rc[rkey(r)])+'</td>'+'<td class="t" data-v="'+esc(rtype(r))+'">'+rtypeSelect(r)+'</td>'+ecell('rc',rkey(r),'ac',r[6],esc(r[6]),'t',edRc(r,'ac'))+'<td class="edc'+(edRc(r,'me')?' edv':'')+'" data-v="'+me(r)+'" data-ek="rc" data-id="'+esc(rkey(r))+'" data-ef="me" title="Click to edit">'+(me(r)?'<span class="'+(me(r)<0?'neg':'')+'">'+$(me(r))+'</span>':'<span class="muted">—</span>')+'</td>'+(showDelRec?'<td class="delc"><button type="button" class="restorebtn" data-rrestore="'+esc(rkey(r))+'">Restore</button></td>':'<td class="delc"><button type="button" class="delbtn" data-rdel="'+esc(rkey(r))+'" title="Delete" aria-label="Delete recurring item">×</button></td>')+'</tr>'});
  h+='</tbody><tfoot><tr><td class="t">TOTAL</td><td></td>'+tdn(list.reduce((a,x)=>a+x.r[1],0))+'<td></td><td></td><td></td><td></td>'+tdn(list.reduce((a,x)=>a+me(x.r),0))+'</td><td></td></tr></tfoot>';
  const t=document.getElementById('rec');t.innerHTML=h;rz(t,'spt_colw_rec');
  const nrd=D.recurring.filter(r=>OV.rdel&&OV.rdel[rkey(r)]).length;const srb=document.getElementById('showdelrec');if(srb){srb.textContent=showDelRec?'Back to recurring':'Show deleted ('+nrd+')';srb.classList.toggle('on',showDelRec);srb.style.display=(nrd||showDelRec)?'':'none'}
@@ -579,12 +598,12 @@ function filters(){const ms=D.months,cats=[...new Set(D.tx.map(t=>ecat(t)).conca
   fa.innerHTML='<option value="">All accounts</option>'+accs.map(c=>'<option>'+esc(c)+'</option>').join('');
   ['q','fm','fc','fa','fs'].forEach(id=>document.getElementById(id).addEventListener('input',txTable))}
  const prev=fc.value;fc.innerHTML='<option value="">All categories</option>'+cats.map(c=>'<option>'+esc(c)+'</option>').join('');if([...fc.options].some(o=>o.value===prev))fc.value=prev;}
-function txRows(list){return list.map(t=>{const c=ecat(t);return '<tr>'+td(t[0],'t')+'<td class="t" data-v="'+esc(t[1])+'" title="'+esc(t[7]||t[1])+'"><span class="mname">'+avatar(t[1])+'<span class="tx">'+esc(t[1])+'</span></span></td>'+
- '<td class="t" data-v="'+esc(c)+'">'+catSelect('tx',t[8],c,changed(t))+'</td>'+td(t[3],'t')+tdn(t[4])+'<td class="t" data-v="'+esc(tdisp(t))+'">'+typeSelect(t)+'</td>'+
+function txRows(list){return list.map(t=>{const c=ecat(t);return '<tr>'+ecell('tx',t[8],'d',t[0],esc(t[0]),'t',edTx(t,'d'))+'<td class="t edc'+(edMn(t)?' edv':'')+'" data-v="'+esc(t[1])+'" data-ek="tx" data-id="'+esc(t[8])+'" data-ef="m" title="'+esc(t[7]||t[1])+'"><span class="mname">'+avatar(t[1])+'<span class="tx">'+esc(t[1])+'</span></span></td>'+
+ '<td class="t" data-v="'+esc(c)+'">'+catSelect('tx',t[8],c,changed(t))+'</td>'+ecell('tx',t[8],'ac',t[3],esc(t[3]),'t',edTx(t,'ac'))+(function(){const v=t[4];return '<td class="edc'+(edTx(t,'a')?' edv':'')+'" data-v="'+v+'">'+(v?'<span class="'+(v<0?'neg':'')+'">'+$(v)+'</span>':'<span class="muted">—</span>')+'</td>'})().replace('<td ','<td data-ek="tx" data-id="'+esc(t[8])+'" data-ef="a" title="Click to edit" ')+'<td class="t" data-v="'+esc(tdisp(t))+'">'+typeSelect(t)+'</td>'+
  (isDel(t)?'<td class="delc"><button type="button" class="restorebtn" data-restore="'+esc(t[8])+'" title="Restore" aria-label="Restore transaction">Restore</button></td>':'<td class="delc"><button type="button" class="delbtn" data-del="'+esc(t[8])+'" title="Delete" aria-label="Delete transaction">×</button></td>')+'</tr>'}).join('')}
 const TXH='<thead><tr><th class="t">Date</th><th class="t">Merchant</th><th class="t">Category</th><th class="t">Account</th><th>Amount</th><th class="t">Type</th><th class="delc" aria-label="Delete"></th></tr></thead>';
 let txLimit=300;
-function txTable(){const q=document.getElementById('q').value.toLowerCase(),m=fm.value,c=fc.value,a=fa.value,s=fs.value;
+function txTable(){applyEdits();const q=document.getElementById('q').value.toLowerCase(),m=fm.value,c=fc.value,a=fa.value,s=fs.value;
  const L=showDeleted?D.tx.filter(t=>isDel(t)):D.tx.filter(t=>visibleTx(t)&&(!q||(t[1]+' '+t[7]).toLowerCase().includes(q))&&(!m||t[0].startsWith(m))&&(!c||ecat(t)===c)&&(!a||t[3]===a)&&(!s||etype(t)===s));
  const t=document.getElementById('tx');t.innerHTML=TXH+'<tbody>'+txRows(L.slice(0,txLimit))+'</tbody><tfoot><tr><td class="t">TOTAL</td><td></td><td></td><td></td>'+tdn(L.reduce((x,r)=>x+r[4],0))+'<td></td><td></td></tr></tfoot>';
  document.getElementById('txcount').textContent=showDeleted?L.length+' deleted':(Math.min(txLimit,L.length))+' of '+L.length+' transactions';
@@ -626,7 +645,7 @@ let undoT=0;
 function undoToast(msg,undo){let el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}
  el.textContent=msg;const b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=()=>{el.classList.remove('show');undo()};el.appendChild(document.createTextNode(' · '));el.appendChild(b);
  el.classList.add('show');clearTimeout(toastT);clearTimeout(undoT);undoT=setTimeout(()=>el.classList.remove('show'),6000)}
-document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest('[data-del]');if(d){e.preventDefault();delTx(d.dataset.del);return}
+document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest('[data-del]');if(d){e.preventDefault();e.stopPropagation();openDelMenu(d,'tx',d.dataset.del);return}
  const r=e.target.closest&&e.target.closest('[data-restore]');if(r){e.preventDefault();restoreTx(r.dataset.restore);return}
  const s=e.target.closest&&e.target.closest('#showdel');if(s){showDeleted=!showDeleted;txTable();return}
  const a=e.target.closest&&e.target.closest('#showall');if(a){showAll=!showAll;showDelAll=false;allCat=null;render();return}
@@ -638,12 +657,12 @@ document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest
   for(const [c,f] of sl){acc+=f;if(ang<=acc+1e-9){allCat=c;showAll=true;showDelAll=false;render();document.getElementById('clbox').scrollIntoView({block:'start'});break}}
   return}
  const da=e.target.closest&&e.target.closest('#showdelall');if(da){showDelAll=!showDelAll;render();return}
- const rd=e.target.closest&&e.target.closest('[data-rdel]');if(rd){e.preventDefault();delRec(rd.dataset.rdel);return}
+ const rd=e.target.closest&&e.target.closest('[data-rdel]');if(rd){e.preventDefault();e.stopPropagation();openDelMenu(rd,'rc',rd.dataset.rdel);return}
  const rr=e.target.closest&&e.target.closest('[data-rrestore]');if(rr){e.preventDefault();restoreRec(rr.dataset.rrestore);return}
  const sr=e.target.closest&&e.target.closest('#showdelrec');if(sr){showDelRec=!showDelRec;recurring()}});
 function applyType(kind,id,v){let n=0,label='';
  if(kind==='tx'){const t=D.tx.find(x=>x[8]===id);if(!t)return;const k=mkey(t);label=mlabel(t);OV.ty=OV.ty||{};
-  D.tx.forEach(x=>{if(mkey(x)===k&&x[4]===t[4]){delete OV.ty[x[8]];n++}});OV.tys=OV.tys||{};OV.tys[k+'|'+t[4].toFixed(2)]=v}
+  D.tx.forEach(x=>{if(mkey(x)===k){delete OV.ty[x[8]];n++}});OV.tmr=OV.tmr||{};OV.tmr[k]=v;OV.tys=OV.tys||{};Object.keys(OV.tys).forEach(x=>{if(x.startsWith(k+'|'))delete OV.tys[x]})}
  else{const r=D.recurring.find(x=>rkey(x)===id);if(!r)return;OV.rt=OV.rt||{};label=r[0];if(v===r[5])delete OV.rt[id];else OV.rt[id]=v;n=1}
  saveOV();render();toast('Updated '+(kind==='tx'?n+' matching transaction'+(n===1?'':'s')+' for ':'')+label+' → '+tlabel(v))}
 function openNewType(sel){document.querySelectorAll('.newcat').forEach(x=>x.remove());sel.value=sel.dataset.cur;
@@ -711,6 +730,54 @@ window.addEventListener('scroll',()=>{if(location.hash.startsWith('#cat='))retur
  document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.nav===cur));document.getElementById('ptitle').textContent={overview:'Dashboard',recurring:'Recurring',spending:'Spending',transactions:'Transactions'}[cur]});
 function pickYear(y){const mo=selMonth?selMonth.slice(5):null;selYear=y;if(mo)selMonth=y+'-'+mo;yearSel=null;render()}
 document.getElementById('my').addEventListener('change',e=>pickYear(e.target.value));
+
+/* click-to-edit */
+function editVal(td){const kind=td.dataset.ek,id=td.dataset.id,f=td.dataset.ef;
+ if(kind==='tx'){const t=D.tx.find(x=>x[8]===id);if(!t)return '';if(f==='m')return t[1];if(f==='d')return t[0];if(f==='ac')return t[3];if(f==='a')return String(t[4]);}
+ const r=D.recurring.find(x=>rkey(x)===id);if(!r)return '';
+ if(f==='n')return r[0];if(f==='a')return String(r[1]);if(f==='ac')return r[6];if(f==='me')return String(Math.round(me(r)*100)/100);
+ if(f==='nd'){const nd=nextDue(r);return nd.d?iso(nd.d):''}return ''}
+function commitEdit(kind,id,f,raw){OV.ed=OV.ed||{tx:{},mn:{},rc:{}};const E=OV.ed;E.tx=E.tx||{};E.mn=E.mn||{};E.rc=E.rc||{};
+ raw=String(raw).trim();
+ if(kind==='tx'){const t=D.tx.find(x=>x[8]===id);if(!t)return;
+  if(f==='m'){if(!raw)return;const k=mkey(t);const o=origTx(t);if(raw===o[1])delete E.mn[k];else E.mn[k]=raw;
+   const b=billFor(t);if(b){const rk=rkey(b);E.rc[rk]=E.rc[rk]||{};if(raw===origR(b)[0])delete E.rc[rk].n;else E.rc[rk].n=raw;if(!Object.keys(E.rc[rk]).length)delete E.rc[rk]}}
+  else{const e=E.tx[id]=E.tx[id]||{};const o=origTx(t);
+   if(f==='d'){if(!/^\d{4}-\d{2}-\d{2}$/.test(raw))return;if(raw===o[0])delete e.d;else e.d=raw}
+   if(f==='ac'){if(raw===o[3])delete e.ac;else e.ac=raw}
+   if(f==='a'){const v=parseFloat(raw.replace(/[$,\s]/g,''));if(isNaN(v))return;if(v===o[4])delete e.a;else e.a=v}
+   if(!Object.keys(e).length)delete E.tx[id]}}
+ else{const r=D.recurring.find(x=>rkey(x)===id);if(!r)return;const o=origR(r);const e=E.rc[id]=E.rc[id]||{};
+  if(f==='n'){if(!raw)return;if(raw===o[0])delete e.n;else e.n=raw;
+   D.tx.forEach(x=>{const bb=billFor(x);if(bb&&rkey(bb)===id){const k=mkey(x);if(raw===o[0])delete E.mn[k];else E.mn[k]=raw}})}
+  if(f==='ac'){if(raw===o[6])delete e.ac;else e.ac=raw}
+  if(f==='a'){const v=parseFloat(raw.replace(/[$,\s]/g,''));if(isNaN(v))return;if(v===o[1])delete e.a;else e.a=v}
+  if(f==='me'){const v=parseFloat(raw.replace(/[$,\s]/g,''));if(isNaN(v))return;e.me=v}
+  if(f==='nd'){if(!/^\d{4}-\d{2}-\d{2}$/.test(raw))return;e.nd=raw}
+  if(!Object.keys(e).length)delete E.rc[id]}
+ saveOV();render()}
+function startEdit(td){if(td.querySelector('input.edin'))return;const f=td.dataset.ef;const inp=document.createElement('input');inp.className='edin';
+ inp.type=(f==='d'||f==='nd')?'date':'text';inp.value=editVal(td);td.textContent='';td.appendChild(inp);inp.focus();if(inp.type==='text')inp.select();
+ let done=false;const finish=ok=>{if(done)return;done=true;if(ok)commitEdit(td.dataset.ek,td.dataset.id,f,inp.value);else render()};
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();finish(true)}if(e.key==='Escape'){e.preventDefault();finish(false)}e.stopPropagation()});
+ inp.addEventListener('blur',()=>finish(true));inp.addEventListener('click',e=>e.stopPropagation())}
+document.addEventListener('click',e=>{const td=e.target.closest&&e.target.closest('td.edc');if(!td||e.target.closest('input'))return;startEdit(td)});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#resetedits')){resetOverrides()}});
+/* delete menu */
+function closeDelMenu(){document.querySelectorAll('.delmenu').forEach(x=>x.remove())}
+function openDelMenu(btn,kind,id){closeDelMenu();
+ let name,n,allIds=[];
+ if(kind==='tx'){const t=D.tx.find(x=>x[8]===id);if(!t)return;name=t[1];const k=String(t[1]||'').trim().toLowerCase();allIds=D.tx.filter(x=>!isDel(x)&&String(x[1]||'').trim().toLowerCase()===k).map(x=>x[8]);n=allIds.length}
+ else{const r=D.recurring.find(x=>rkey(x)===id);if(!r)return;name=r[0];const k=String(r[0]||'').trim().toLowerCase();allIds=D.recurring.filter(x=>!(OV.rdel&&OV.rdel[rkey(x)])&&String(x[0]||'').trim().toLowerCase()===k).map(x=>rkey(x));n=allIds.length}
+ const m=document.createElement('div');m.className='delmenu';m.setAttribute('data-noboxdrag','');
+ m.innerHTML='<button type="button" data-one>Delete this one</button><button type="button" data-all>Delete all '+esc(name)+' ('+n+')</button>';
+ document.body.appendChild(m);const r=btn.getBoundingClientRect();const w=m.offsetWidth,h=m.offsetHeight;
+ m.style.left=Math.max(8,Math.min(r.right-w,window.innerWidth-w-8))+'px';m.style.top=(r.bottom+4+h>window.innerHeight-8?Math.max(8,r.top-h-4):r.bottom+4)+'px';
+ m.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;ev.stopPropagation();closeDelMenu();
+  const all=b.hasAttribute('data-all');
+  if(kind==='tx'){const ids=all?allIds:[id];OV.del=OV.del||{};ids.forEach(i=>OV.del[i]=1);saveOV();render();undoToast('Removed '+ids.length+' '+name+' transaction'+(ids.length===1?'':'s'),()=>{ids.forEach(i=>delete OV.del[i]);saveOV();render()})}
+  else{const ids=all?allIds:[id];OV.rdel=OV.rdel||{};ids.forEach(i=>OV.rdel[i]=1);saveOV();render();undoToast('Removed '+ids.length+' '+name+' recurring item'+(ids.length===1?'':'s'),()=>{ids.forEach(i=>delete OV.rdel[i]);saveOV();render()})}});}
+document.addEventListener('mousedown',e=>{const m=document.querySelector('.delmenu');if(m&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest('[data-del],[data-rdel]')))closeDelMenu()});
 async function load(){D=await (await fetch('data.json',{cache:'no-store'})).json();ALIAS=null;document.getElementById('gen').textContent='Updated '+D.gen;render();
  if(location.hash.startsWith('#cat='))detail(decodeURIComponent(location.hash.slice(5)));
  else if(location.hash.length>1){const el=document.getElementById(location.hash.slice(1));if(el)el.scrollIntoView()}}
