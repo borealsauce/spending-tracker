@@ -167,7 +167,7 @@ td.delc,th.delc{width:44px;min-width:44px;text-align:center;padding-left:4px;pad
 <div class="main">
 <div class="mobnav"><a href="#overview">Dashboard</a><a href="#recurring">Recurring</a><a href="#spending">Spending</a><a href="#transactions">Transactions</a></div>
 <div id="main">
- <div class="top"><h1 id="ptitle">Dashboard</h1><div class="pills"><label class="yrlab" for="fy">Year</label><select class="f" id="fy" aria-label="Year"></select><span id="toggles" class="pills"></span></div></div>
+ <div class="top"><h1 id="ptitle">Dashboard</h1></div>
 
  <div id="overview">
   <div class="grid2" id="ovgrid">
@@ -219,7 +219,7 @@ const ml=m=>MN[m.slice(5)]+' '+m.slice(0,4);
 const $=v=>(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const $0=v=>(v<0?'-':'')+'$'+Math.round(Math.abs(v)).toLocaleString('en-US');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const st={care:localStorage.st_care==='1',biz:localStorage.st_biz==='1',tax:localStorage.st_tax==='1'};
+const st={care:false,biz:false,tax:false};
 
 /* ---------- categories, icons, colors (Rocket Money palette) ---------- */
 const CATS=['Auto & Transport','Bills & Utilities','Business','Cash & Checks','Charitable Donations','Credit Card Payment','Dining & Drinks','Education','Entertainment & Rec.','Family Care','Fees','Gifts','Groceries','Health & Wellness','Home & Garden','Ignore','Income','Internal Transfers','Investment','Legal','Loan Payment','Medical','Personal Care','Pets','Reimbursement','Savings Transfer','Shopping','Shopping / Clothes','Software & Tech','Taxes','Travel & Vacation','Uncategorized'];
@@ -388,7 +388,7 @@ function catSelect(kind,id,cur,isChg){return '<select class="catsel'+(isChg?' ch
 function freqSelect(r){const f=rfreq(r),b=baseFreq(r),opts=(b?[]:['<option value=""'+(f?'':' selected')+'>'+esc(r[2])+'</option>']).concat(FREQS.map(x=>'<option'+(x===f?' selected':'')+'>'+x+'</option>'));
  return '<select class="freqsel'+(OV.rf[rkey(r)]?' chg':'')+'" data-id="'+esc(rkey(r))+'" aria-label="Frequency">'+opts.join('')+'</select>'}
 
-function toggles(){document.getElementById('toggles').innerHTML=
+function toggles(){if(!document.getElementById('toggles'))return;document.getElementById('toggles').innerHTML=
  '<button class="pill'+(st.care?' on':'')+'" onclick="st.care=!st.care;localStorage.st_care=st.care?1:0;render()">Mom\'s care &amp; Synovus</button>'+
  '<button class="pill'+(st.biz?' on':'')+'" onclick="st.biz=!st.biz;localStorage.st_biz=st.biz?1:0;render()">Ryan Sci meals &amp; card fees</button>'+
  '<button class="pill'+(st.tax?' on':'')+'" onclick="st.tax=!st.tax;localStorage.st_tax=st.tax?1:0;render()">Include taxes</button>'+
@@ -413,7 +413,7 @@ const yearsAvail=()=>{const ys=[...new Set(D.months.map(m=>m.slice(0,4)))];const
 const yearMonths=y=>Array.from({length:12},(_,i)=>y+'-'+String(i+1).padStart(2,'0'));
 function render(){toggles();const {M,C}=agg();
  const ys=yearsAvail();if(!selYear||!ys.includes(selYear)){selYear=String(new Date().getFullYear())}
- const fy=document.getElementById('fy');fy.innerHTML=ys.map(y=>'<option'+(y===selYear?' selected':'')+'>'+y+'</option>').join('');
+ const fy={};fy.innerHTML=ys.map(y=>'<option'+(y===selYear?' selected':'')+'>'+y+'</option>').join('');
  document.getElementById('my').innerHTML=fy.innerHTML;
  const ym=yearMonths(selYear);
  const ms=ym.filter(m=>D.months.includes(m));
@@ -710,7 +710,6 @@ window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#cat='))d
 window.addEventListener('scroll',()=>{if(location.hash.startsWith('#cat='))return;let cur='overview';['overview','recurring','spending','transactions'].forEach(id=>{const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<160)cur=id});
  document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.nav===cur));document.getElementById('ptitle').textContent={overview:'Dashboard',recurring:'Recurring',spending:'Spending',transactions:'Transactions'}[cur]});
 function pickYear(y){const mo=selMonth?selMonth.slice(5):null;selYear=y;if(mo)selMonth=y+'-'+mo;yearSel=null;render()}
-document.getElementById('fy').addEventListener('change',e=>pickYear(e.target.value));
 document.getElementById('my').addEventListener('change',e=>pickYear(e.target.value));
 async function load(){D=await (await fetch('data.json',{cache:'no-store'})).json();ALIAS=null;document.getElementById('gen').textContent='Updated '+D.gen;render();
  if(location.hash.startsWith('#cat='))detail(decodeURIComponent(location.hash.slice(5)));
