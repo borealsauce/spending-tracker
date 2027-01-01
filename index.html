@@ -68,6 +68,14 @@ a{color:inherit}
 .myseg{background:var(--soft)}
 .myseg button{padding:6px 14px}
 .myseg button.on{background:var(--red);color:#fff;box-shadow:none}
+.clctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#showall.on,#showdelall.on{background:var(--red);color:#fff;border-color:var(--red)}
+.allbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.allscroll{max-height:560px;overflow:auto}
+#ovgrid.allwide #clbox{grid-column:1/-1}
+#alltx td.delc,#alltx th.delc,#rec td.delc,#rec th.delc{position:sticky;right:0;background:#fff;z-index:3}
+#alltx tbody tr:nth-child(even) td.delc,#rec tbody tr:nth-child(even) td.delc{background:inherit}
+.allscroll thead th{position:sticky;top:0;background:#fff;z-index:2}
 .ci{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;font-size:16px;flex:none}
 .ci.sq{border-radius:9px}
 .av{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font-weight:700;font-size:12px;color:#fff;flex:none;margin-right:10px;vertical-align:middle}
@@ -86,7 +94,7 @@ select.catsel.chg,select.freqsel.chg{outline:2px solid #11111133}
 .newcat input[type=color]{width:30px;height:26px;border:0;padding:0;background:none}
 /* + New category form was clipped by the cell's overflow:hidden + nowrap (Ryan glitch, Dec 31) */
 td:has(> .newcat){overflow:visible!important;white-space:normal;position:relative;z-index:8}
-.newcat{position:absolute;left:0;top:calc(100% - 6px);z-index:30;width:262px;flex-direction:column;align-items:flex-start;box-shadow:0 8px 24px rgba(0,0,0,.16);white-space:normal}
+.newcat{position:fixed;left:0;top:0;z-index:1000;width:262px;flex-direction:column;align-items:flex-start;box-shadow:0 8px 24px rgba(0,0,0,.16);white-space:normal}
 .newcat .ico{max-width:250px}
 @media (max-width:700px){.newcat{left:auto;right:0}}
 .rgroup{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;padding:14px 0 4px}
@@ -174,7 +182,7 @@ td.delc,th.delc{width:44px;min-width:44px;text-align:center;padding-left:4px;pad
       <div class="bars" id="mbars"></div></div>
     </div>
    </div>
-   <div class="panel" id="clbox"><div class="bh"><h2 id="cltitle" class="cltitle">Categories</h2><div class="seg myseg" id="clmode" role="group" aria-label="Month or year"><button type="button" data-cm="month">Month</button><button type="button" data-cm="year">Year</button></div></div><div class="clist" id="clist"></div></div>
+   <div class="panel" id="clbox"><div class="bh"><h2 id="cltitle" class="cltitle">Categories</h2><div class="clctl"><div class="seg myseg" id="clmode" role="group" aria-label="Month or year"><button type="button" data-cm="month">Month</button><button type="button" data-cm="year">Year</button></div><button type="button" class="pill sm" id="showall">Show all</button></div></div><div class="clist" id="clist"></div><div class="allwrap" id="allwrap" style="display:none"><div class="allbar"><span class="muted" id="allcount"></span><button type="button" class="pill sm" id="showdelall" style="display:none"></button></div><div class="scroll allscroll"><table id="alltx"></table></div></div></div>
   </div>
   <div class="cards" id="cards" data-boxdrag></div>
  </div>
@@ -184,7 +192,7 @@ td.delc,th.delc{width:44px;min-width:44px;text-align:center;padding-left:4px;pad
    <div class="box" id="upbox"><div class="bh"><h2>Upcoming</h2></div><div class="uplist" id="uplist"></div></div>
    <div class="box" id="rbbox"><div class="bh"><h2>Monthly breakdown</h2></div><div class="rbars" id="rbars"></div><div id="rlegend" class="muted" style="margin-top:8px"></div><div class="cards" id="rcards" data-boxdrag style="margin:14px 0 0"></div></div>
   </div>
-  <div class="box" id="billsbox"><div class="bh"><h2>Recurring Bills &amp; Subscriptions</h2><div class="seg" id="rseg"><button data-r="all" class="on">All Recurring</button><button data-r="up">Upcoming</button></div></div><div class="scroll"><table id="rec"></table></div></div>
+  <div class="box" id="billsbox"><div class="bh"><h2>Recurring Bills &amp; Subscriptions</h2><div class="seg" id="rseg"><button data-r="all" class="on">All Recurring</button><button data-r="up">Upcoming</button></div><button type="button" class="pill sm" id="showdelrec" style="display:none"></button></div><div class="scroll"><table id="rec"></table></div></div>
  </div>
 
  <div id="spending">
@@ -264,9 +272,9 @@ const SVG={
 const ICONS=['tag','car','receipt','case','cash','heart','card','food','grad','film','family','bank','gift','cart','health','home','cash','chart','med','care','paw','bag','laptop','plane','food','laptop','car','film','grad','care','paw','health','film','med','tag','home'];
 const NONSPEND=new Set(['Internal Transfers','Investment','Income','Savings Transfer','Credit Card Payment','Ignore','Reimbursement']);
 const OK='spt_overrides_v1';
-let OV=(()=>{try{const o=JSON.parse(localStorage[OK]||'{}');return {tx:o.tx||{},rc:o.rc||{},rf:o.rf||{},custom:o.custom||[],mr:o.mr||{},del:o.del||{}}}catch(e){return {tx:{},rc:{},rf:{},custom:[],mr:{},del:{}}}})();
+let OV=(()=>{try{const o=JSON.parse(localStorage[OK]||'{}');return {tx:o.tx||{},rc:o.rc||{},rf:o.rf||{},custom:o.custom||[],mr:o.mr||{},del:o.del||{},rdel:o.rdel||{}}}catch(e){return {tx:{},rc:{},rf:{},custom:[],mr:{},del:{},rdel:{}}}})();
 const saveOV=()=>localStorage[OK]=JSON.stringify(OV);
-const ovCount=()=>Object.keys(OV.tx).length+Object.keys(OV.rc).length+Object.keys(OV.rf).length+OV.custom.length+Object.keys(OV.mr||{}).length+Object.keys(OV.del||{}).length;
+const ovCount=()=>Object.keys(OV.tx).length+Object.keys(OV.rc).length+Object.keys(OV.rf).length+OV.custom.length+Object.keys(OV.mr||{}).length+Object.keys(OV.del||{}).length+Object.keys(OV.rdel||{}).length;
 function allCats(){return CATS.concat(OV.custom.map(c=>c.name).filter(n=>!CATS.includes(n)))}
 function cstyle(c){if(CSTYLE[c])return CSTYLE[c];const k=OV.custom.find(x=>x.name===c);if(k)return [k.icon||'tag',k.color||'#e6e6e6'];return ['tag','#e6e6e6']}
 function ccol(c){const bg=cstyle(c)[1];let r=parseInt(bg.slice(1,3),16)/255,g=parseInt(bg.slice(3,5),16)/255,b=parseInt(bg.slice(5,7),16)/255;
@@ -365,7 +373,7 @@ const td=(v,cls)=>'<td class="'+(cls||'')+'" data-v="'+esc(v)+'">'+esc(v)+'</td>
 const tdn=(v)=>'<td data-v="'+v+'">'+(v?'<span class="'+(v<0?'neg':'')+'">'+$(v)+'</span>':'<span class="muted">—</span>')+'</td>';
 
 function catSelect(kind,id,cur,isChg){return '<select class="catsel'+(isChg?' chg':'')+'" data-kind="'+kind+'" data-id="'+esc(id)+'" data-cur="'+esc(cur)+'" style="background-color:'+cstyle(cur)[1]+'" aria-label="Category">'+
- allCats().map(c=>'<option'+(c===cur?' selected':'')+'>'+esc(c)+'</option>').join('')+'<option value="__new__">+ New category</option></select>'}
+ allCats().filter(c=>c!=='Credit Card Payment'||c===cur).map(c=>'<option'+(c===cur?' selected':'')+'>'+esc(c)+'</option>').join('')+'<option value="__new__">+ New category</option></select>'}
 function freqSelect(r){const f=rfreq(r),b=baseFreq(r),opts=(b?[]:['<option value=""'+(f?'':' selected')+'>'+esc(r[2])+'</option>']).concat(FREQS.map(x=>'<option'+(x===f?' selected':'')+'>'+x+'</option>'));
  return '<select class="freqsel'+(OV.rf[rkey(r)]?' chg':'')+'" data-id="'+esc(rkey(r))+'" aria-label="Frequency">'+opts.join('')+'</select>'}
 
@@ -374,7 +382,7 @@ function toggles(){document.getElementById('toggles').innerHTML=
  '<button class="pill'+(st.biz?' on':'')+'" onclick="st.biz=!st.biz;localStorage.st_biz=st.biz?1:0;render()">Ryan Sci meals &amp; card fees</button>'+
  '<button class="pill'+(st.tax?' on':'')+'" onclick="st.tax=!st.tax;localStorage.st_tax=st.tax?1:0;render()">Include taxes</button>'+
  (ovCount()?'<button class="pill sm" id="resetov" onclick="resetOverrides()">↺ Reset changes ('+ovCount()+')</button>':'')}
-function resetOverrides(){OV={tx:{},rc:{},rf:{},custom:[],mr:{},del:{}};showDeleted=false;saveOV();fcBuilt=false;render()}
+function resetOverrides(){OV={tx:{},rc:{},rf:{},custom:[],mr:{},del:{},rdel:{}};showDeleted=false;showDelRec=false;saveOV();fcBuilt=false;render()}
 
 function agg(){const M={},C={};D.months.forEach(m=>{M[m]={personal:0,care:0,business:0}});
  D.tx.forEach(t=>{if(!included(t))return;const m=t[0].slice(0,7);if(!M[m])return;const g=t[6]||'personal';M[m][g]+=t[4];
@@ -384,14 +392,16 @@ function agg(){const M={},C={};D.months.forEach(m=>{M[m]={personal:0,care:0,busi
 
 let selMonth=null,selYear=null;
 let catMode=localStorage.st_catmode==='year'?'year':'month';
+let showAll=false,showDelAll=false,allCat=null;
 function catHeader(ms,m){const h=document.getElementById('cltitle');
  if(catMode==='year')h.innerHTML='Categories · '+esc(selYear);
  else h.innerHTML='Categories · <select class="clsel" id="clmonth" aria-label="Month">'+ms.map(x=>'<option value="'+x+'"'+(x===m?' selected':'')+'>'+MN[x.slice(5)]+' '+x.slice(0,4)+'</option>').join('')+'</select>';
- document.querySelectorAll('#clmode button').forEach(b=>b.classList.toggle('on',b.dataset.cm===catMode))}
+ document.querySelectorAll('#clmode button').forEach(b=>b.classList.toggle('on',b.dataset.cm===catMode));
+ const sa=document.getElementById('showall');sa.classList.toggle('on',showAll);sa.textContent=showAll?'Show categories':'Show all'}
 const yearsAvail=()=>{const ys=[...new Set(D.months.map(m=>m.slice(0,4)))];const cy=String(new Date().getFullYear());if(!ys.includes(cy))ys.push(cy);return ys.sort()};
 const yearMonths=y=>Array.from({length:12},(_,i)=>y+'-'+String(i+1).padStart(2,'0'));
 function render(){toggles();const {M,C}=agg();
- const ys=yearsAvail();if(!selYear||!ys.includes(selYear))selYear=String(new Date().getFullYear());
+ const ys=yearsAvail();if(!selYear||!ys.includes(selYear)){const cy=String(new Date().getFullYear());selYear=D.months.some(m=>m.startsWith(cy))?cy:(D.months.length?D.months[D.months.length-1].slice(0,4):cy)}
  const fy=document.getElementById('fy');fy.innerHTML=ys.map(y=>'<option'+(y===selYear?' selected':'')+'>'+y+'</option>').join('');
  document.getElementById('my').innerHTML=fy.innerHTML;
  const ym=yearMonths(selYear);
@@ -447,11 +457,15 @@ function overview(ms,tot,C,has){
  pos.forEach(([c,v])=>{const f=v/psum*100;stops.push(ccol(c)+' '+acc.toFixed(2)+'% '+(acc+f).toFixed(2)+'%');acc+=f});
  const s='<div class="dring" style="background:conic-gradient('+(stops.join(',')||'#f0f0f2 0 100%')+')" title="'+esc(pos.map(([c,v])=>c+' '+$(v)).join(' · '))+'"></div>';
  document.getElementById('donut').innerHTML=s+'<div class="ctr"><div><b>'+$0(cur)+'</b><span>'+esc(ml(m))+'</span></div></div>';
+ document.getElementById('donut').dataset.slices=JSON.stringify(pos.map(([c,v])=>[c,v/psum]));document.getElementById('donut').style.cursor='pointer';
  // monthly bars
  const mx=Math.max(1,...ms.map(x=>tot(x)));
  document.getElementById('mbars').innerHTML=ms.map(x=>'<div class="b'+(x===m?' on':'')+'" data-m="'+x+'"><em>'+(has.includes(x)?$0(tot(x)):'')+'</em><i style="height:'+(has.includes(x)?Math.max(2,Math.round(tot(x)/mx*140)):0)+'px"></i><span>'+MN[x.slice(5)]+'</span></div>').join('');
  ['msel','mbars'].forEach(id=>{const c=document.getElementById(id),on=c.querySelector('.on');if(on&&c.scrollWidth>c.clientWidth){c.scrollLeft=Math.max(0,on.offsetLeft-c.offsetLeft-c.clientWidth/2+on.offsetWidth/2)}});
  catHeader(ms,m);
+ document.getElementById('ovgrid').classList.toggle('allwide',showAll);
+ if(showAll){document.getElementById('clist').style.display='none';document.getElementById('allwrap').style.display='';renderAll(ms,m);return}
+ document.getElementById('clist').style.display='';document.getElementById('allwrap').style.display='none';
  if(catMode==='year'){const yr=ms.filter(x=>has.includes(x));rows=Object.keys(C).map(c=>[c,yr.reduce((s,x)=>s+((C[c]||{})[x]||0),0)]).filter(r=>r[1]!==0||OV.custom.some(k=>k.name===r[0])).sort((a,b)=>b[1]-a[1]);const yp=rows.filter(r=>r[1]>0);const ys=yp.reduce((a,r)=>a+r[1],0)||1;document.getElementById('clist').innerHTML=rows.map(([c,v])=>{const p=v>0?v/ys*100:0;return '<a class="crow" href="#cat='+encodeURIComponent(c)+'">'+catIcon(c)+'<div><div class="nm">'+esc(c)+'</div><div class="bar"><i style="width:'+Math.min(100,p).toFixed(1)+'%;background:'+ccol(c)+'"></i></div></div><div class="amt"><span class="'+(v<0?'neg':'')+'">'+$(v)+'</span><span class="pct">'+p.toFixed(0)+'%</span></div></a>'}).join('')||'<div class="muted">—</div>';return}
  document.getElementById('clist').innerHTML=rows.map(([c,v])=>{const p=v>0?v/psum*100:0;return '<a class="crow" href="#cat='+encodeURIComponent(c)+'">'+catIcon(c)+'<div><div class="nm">'+esc(c)+'</div><div class="bar"><i style="width:'+Math.min(100,p).toFixed(1)+'%;background:'+ccol(c)+'"></i></div></div><div class="amt"><span class="'+(v<0?'neg':'')+'">'+$(v)+'</span><span class="pct">'+p.toFixed(0)+'%</span></div></a>'}).join('')||'<div class="muted">—</div>';
 }
@@ -512,23 +526,26 @@ let recView='all';
 function recurring(){
  const order={'Subscription':0,'Bill':1,'Utility':1,'Credit Card Payment':2,'Other':3};
  const gname={'Subscription':'Subscriptions','Bill':'Bills & Utilities','Utility':'Bills & Utilities','Credit Card Payment':'Credit Card Payment','Other':'Other'};
- let list=D.recurring.map(r=>({r,nd:nextDue(r)}));
+ const isRDel=r=>!!(OV.rdel&&OV.rdel[rkey(r)]);
+ let list=D.recurring.filter(r=>showDelRec?isRDel(r):!isRDel(r)).map(r=>({r,nd:nextDue(r)}));
  if(recView==='up')list=list.filter(x=>x.nd.d).sort((a,b)=>a.nd.d-b.nd.d);
  else list.sort((a,b)=>(order[a.r[5]]??9)-(order[b.r[5]]??9));
- let h='<thead><tr><th class="t">Name</th><th class="t">Frequency</th><th>Amount</th><th class="t">Next due</th><th class="t">Category</th><th class="t">Type</th><th class="t">Account</th><th>Monthly equiv.</th></tr></thead><tbody>';
+ let h='<thead><tr><th class="t">Name</th><th class="t">Frequency</th><th>Amount</th><th class="t">Next due</th><th class="t">Category</th><th class="t">Type</th><th class="t">Account</th><th>Monthly equiv.</th><th class="delc" aria-label="Delete"></th></tr></thead><tbody>';
  let grp=null;
  list.forEach(({r,nd})=>{
   h+='<tr>'+'<td class="t" data-v="'+esc(r[0])+'"><span class="mname">'+avatar(r[0])+'<span class="tx">'+esc(r[0])+'</span></span></td>'+
    '<td class="t" data-v="'+esc(rfreq(r)||r[2])+'">'+freqSelect(r)+'</td>'+tdn(r[1])+
    '<td class="t" data-v="'+(nd.d?iso(nd.d):'')+'">'+(nd.d?esc(relDue(nd.d))+' <span class="muted">'+iso(nd.d)+'</span>':'<span class="muted">—</span>')+'</td>'+
-   '<td class="t" data-v="'+esc(rcat(r))+'">'+catSelect('rc',rkey(r),rcat(r),!!OV.rc[rkey(r)])+'</td>'+td(r[5],'t')+td(r[6],'t')+tdn(me(r))+'</tr>'});
- h+='</tbody><tfoot><tr><td class="t">TOTAL</td><td></td>'+tdn(list.reduce((a,x)=>a+x.r[1],0))+'<td></td><td></td><td></td><td></td>'+tdn(list.reduce((a,x)=>a+me(x.r),0))+'</td></tr></tfoot>';
+   '<td class="t" data-v="'+esc(rcat(r))+'">'+catSelect('rc',rkey(r),rcat(r),!!OV.rc[rkey(r)])+'</td>'+td(r[5],'t')+td(r[6],'t')+tdn(me(r))+(showDelRec?'<td class="delc"><button type="button" class="restorebtn" data-rrestore="'+esc(rkey(r))+'">Restore</button></td>':'<td class="delc"><button type="button" class="delbtn" data-rdel="'+esc(rkey(r))+'" title="Delete" aria-label="Delete recurring item">×</button></td>')+'</tr>'});
+ h+='</tbody><tfoot><tr><td class="t">TOTAL</td><td></td>'+tdn(list.reduce((a,x)=>a+x.r[1],0))+'<td></td><td></td><td></td><td></td>'+tdn(list.reduce((a,x)=>a+me(x.r),0))+'</td><td></td></tr></tfoot>';
  const t=document.getElementById('rec');t.innerHTML=h;rz(t,'spt_colw_rec');
+ const nrd=D.recurring.filter(r=>OV.rdel&&OV.rdel[rkey(r)]).length;const srb=document.getElementById('showdelrec');if(srb){srb.textContent=showDelRec?'Back to recurring':'Show deleted ('+nrd+')';srb.classList.toggle('on',showDelRec);srb.style.display=(nrd||showDelRec)?'':'none'}
  // upcoming
- const ups=D.recurring.map(r=>({r,nd:nextDue(r)})).filter(x=>x.nd.d&&x.nd.d>=today()).sort((a,b)=>a.nd.d-b.nd.d).slice(0,10);
+ const REC=D.recurring.filter(r=>!(OV.rdel&&OV.rdel[rkey(r)]));
+ const ups=REC.map(r=>({r,nd:nextDue(r)})).filter(x=>x.nd.d&&x.nd.d>=today()).sort((a,b)=>a.nd.d-b.nd.d).slice(0,10);
  document.getElementById('uplist').innerHTML=ups.map(({r,nd})=>'<div class="uprow">'+catIcon(rcat(r))+'<div><div class="nm">'+esc(r[0])+'</div><div class="sub">'+esc(relDue(nd.d))+' · '+iso(nd.d)+' · '+esc(rfreq(r)||r[2])+'</div></div><div class="amt">'+$(r[1])+'</div></div>').join('')||'<div class="muted">—</div>';
  // monthly breakdown by group, per month (monthly equivalents spread by frequency)
- const groups=['Subscriptions','Bills & Utilities','Credit Card Payment','Other'],gcol={'Subscriptions':'#7392fc','Bills & Utilities':'#3953ab','Credit Card Payment':'#d3ddfe','Other':'#107ce3'};
+ const groups=['Subscriptions','Bills & Utilities','Other'],gcol={'Subscriptions':'#7392fc','Bills & Utilities':'#3953ab','Credit Card Payment':'#d3ddfe','Other':'#107ce3'};
  const ms=D.months;
  const val=(r,m)=>{const f=rfreq(r);if(!f)return 0;const a=r[1];
   if(f==='monthly')return a;if(f==='twice a month')return a*2;if(f==='weekly')return a*52/12;if(f==='every 2 weeks')return a*26/12;
@@ -536,12 +553,12 @@ function recurring(){
   const nd=anchorDate(r);if(!nd)return FMULT[f]*a;
   const step=f==='quarterly'?3:f==='every 6 months'?6:12;const [y,mo]=m.split('-').map(Number);
   const diff=(y-nd.getFullYear())*12+(mo-1-nd.getMonth());return ((diff%step)+step)%step===0?a:0};
- const data=ms.map(m=>groups.map(g=>D.recurring.filter(r=>gname[r[5]]===g).reduce((s,r)=>s+val(r,m),0)));
+ const data=ms.map(m=>groups.map(g=>REC.filter(r=>gname[r[5]]===g).reduce((s,r)=>s+val(r,m),0)));
  const mx=Math.max(1,...data.map(d=>d.reduce((a,b)=>a+b,0)));
  document.getElementById('rbars').innerHTML=ms.map((m,i)=>'<div class="b"><div class="st" style="height:'+Math.round(data[i].reduce((a,b)=>a+b,0)/mx*130)+'px">'+groups.map((g,j)=>'<i style="display:block;background:'+gcol[g]+';height:'+(data[i][j]/(data[i].reduce((a,b)=>a+b,0)||1)*100)+'%" title="'+g+' '+$(data[i][j])+'"></i>').join('')+'</div><span>'+MN[m.slice(5)]+'</span></div>').join('');
  document.getElementById('rlegend').innerHTML=groups.map(g=>'<span class="lg" style="background:'+gcol[g]+'"></span>'+g).join('');
- const mtot=D.recurring.reduce((a,r)=>a+me(r),0);
- document.getElementById('rcards').innerHTML=groups.map(g=>{const L=D.recurring.filter(r=>gname[r[5]]===g);return '<div class="card"><div class="l">'+g+' ('+L.length+')</div><div class="v">'+$(L.reduce((a,r)=>a+me(r),0))+'</div><div class="s">per month</div></div>'}).join('')+'<div class="card"><div class="l">All recurring</div><div class="v">'+$(mtot)+'</div><div class="s">per month</div></div>';
+ const mtot=REC.reduce((a,r)=>a+me(r),0);
+ document.getElementById('rcards').innerHTML=groups.map(g=>{const L=REC.filter(r=>gname[r[5]]===g);return '<div class="card"><div class="l">'+g+' ('+L.length+')</div><div class="v">'+$(L.reduce((a,r)=>a+me(r),0))+'</div><div class="s">per month</div></div>'}).join('')+'<div class="card"><div class="l">All recurring</div><div class="v">'+$(mtot)+'</div><div class="s">per month</div></div>';
 }
 document.getElementById('rseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;recView=b.dataset.r;[...e.currentTarget.children].forEach(x=>x.classList.toggle('on',x===b));recurring()});
 
@@ -576,7 +593,22 @@ function applyCat(kind,id,c){let n=0,label='';
   OV.mr=OV.mr||{};OV.mr['bill:'+g]=c;
   D.tx.forEach(x=>{if(mkey(x)==='bill:'+g){delete OV.tx[x[8]];n++}})}
  saveOV();render();toast('Updated '+n+' matching transaction'+(n===1?'':'s')+' for '+label+' → '+c)}
-let showDeleted=false;
+let showDeleted=false,showDelRec=false;
+function renderAll(ms,m){
+ const inPeriod=t=>catMode==='year'?t[0].slice(0,4)===selYear:t[0].slice(0,7)===m;
+ const base=t=>inPeriod(t)&&(t[6]!=='care'||st.care)&&(t[6]!=='business'||st.biz);
+ let L;
+ if(showDelAll)L=D.tx.filter(t=>isDel(t)&&inPeriod(t));
+ else L=D.tx.filter(t=>included(t)&&inPeriod(t)&&(allCat===null||ecat(t)===allCat));
+ L=L.slice().sort((a,b)=>b[4]-a[4]);
+ const t=document.getElementById('alltx');
+ t.innerHTML=TXH+'<tbody>'+txRows(L)+'</tbody><tfoot><tr><td class="t">TOTAL</td><td></td><td></td><td></td>'+tdn(L.reduce((x,r)=>x+r[4],0))+'<td></td><td></td></tr></tfoot>';
+ const per=catMode==='year'?selYear:ml(m);
+ document.getElementById('allcount').innerHTML=(allCat!==null&&!showDelAll?'<button type="button" class="pill sm" id="allback">← All categories</button> '+catIcon(allCat)+' <b>'+esc(allCat)+'</b> · ':'')+(showDelAll?'Deleted · ':'')+L.length+' transactions · '+esc(per);
+ const nd=D.tx.filter(t=>isDel(t)&&inPeriod(t)).length;const sb=document.getElementById('showdelall');
+ sb.textContent=showDelAll?'Back to all':'Show deleted ('+nd+')';sb.classList.toggle('on',showDelAll);sb.style.display=(nd||showDelAll)?'':'none';
+ rz(t,'spt_colw_alltx')}
+
 function delTx(id){OV.del=OV.del||{};OV.del[id]=1;saveOV();render();
  const t=D.tx.find(x=>x[8]===id);undoToast('Deleted'+(t?' · '+t[1]:''),()=>{delete OV.del[id];saveOV();render()})}
 function restoreTx(id){if(OV.del)delete OV.del[id];saveOV();render()}
@@ -586,7 +618,21 @@ function undoToast(msg,undo){let el=document.getElementById('toast');if(!el){el=
  el.classList.add('show');clearTimeout(toastT);clearTimeout(undoT);undoT=setTimeout(()=>el.classList.remove('show'),6000)}
 document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest('[data-del]');if(d){e.preventDefault();delTx(d.dataset.del);return}
  const r=e.target.closest&&e.target.closest('[data-restore]');if(r){e.preventDefault();restoreTx(r.dataset.restore);return}
- const s=e.target.closest&&e.target.closest('#showdel');if(s){showDeleted=!showDeleted;txTable()}});
+ const s=e.target.closest&&e.target.closest('#showdel');if(s){showDeleted=!showDeleted;txTable();return}
+ const a=e.target.closest&&e.target.closest('#showall');if(a){showAll=!showAll;showDelAll=false;allCat=null;render();return}
+ const ab=e.target.closest&&e.target.closest('#allback');if(ab){showAll=false;allCat=null;render();return}
+ const cr=e.target.closest&&e.target.closest('#clist a.crow');if(cr){e.preventDefault();allCat=decodeURIComponent((cr.getAttribute('href')||'').replace('#cat=',''));showAll=true;showDelAll=false;render();document.getElementById('clbox').scrollIntoView({block:'start'});return}
+ const dn=e.target.closest&&e.target.closest('#donut');
+ if(dn){const r=dn.getBoundingClientRect();const dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);if(Math.hypot(dx,dy)<r.width/2-34)return;
+  let ang=Math.atan2(dx,-dy)/(2*Math.PI);if(ang<0)ang+=1;const sl=JSON.parse(dn.dataset.slices||'[]');let acc=0;
+  for(const [c,f] of sl){acc+=f;if(ang<=acc+1e-9){allCat=c;showAll=true;showDelAll=false;catMode='month';render();document.getElementById('clbox').scrollIntoView({block:'start'});break}}
+  return}
+ const da=e.target.closest&&e.target.closest('#showdelall');if(da){showDelAll=!showDelAll;render();return}
+ const rd=e.target.closest&&e.target.closest('[data-rdel]');if(rd){e.preventDefault();delRec(rd.dataset.rdel);return}
+ const rr=e.target.closest&&e.target.closest('[data-rrestore]');if(rr){e.preventDefault();restoreRec(rr.dataset.rrestore);return}
+ const sr=e.target.closest&&e.target.closest('#showdelrec');if(sr){showDelRec=!showDelRec;recurring()}});
+function delRec(k){OV.rdel=OV.rdel||{};OV.rdel[k]=1;saveOV();render();undoToast('Deleted · '+k.split('|')[0],()=>{delete OV.rdel[k];saveOV();render()})}
+function restoreRec(k){if(OV.rdel)delete OV.rdel[k];saveOV();render()}
 let toastT=0;
 function toast(msg){let el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}
  el.textContent=msg;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),3500)}
@@ -598,10 +644,16 @@ document.addEventListener('change',e=>{const s=e.target;
 });
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('select'))e.stopPropagation()},true);
 let newPick={icon:'tag',color:'#7392fc'};
+function placeNewCat(box,sel){if(!sel.isConnected){box.remove();return}const r=sel.getBoundingClientRect();const w=box.offsetWidth||262,h=box.offsetHeight||300;
+ let left=Math.min(Math.max(8,r.left),window.innerWidth-w-8);let top=r.bottom+4;if(top+h>window.innerHeight-8&&r.top-h-4>8)top=r.top-h-4;
+ box.style.left=left+'px';box.style.top=Math.max(8,top)+'px'}
+function repositionNewCat(){const box=document.querySelector('.newcat');if(box&&box._sel)placeNewCat(box,box._sel)}
+window.addEventListener('scroll',repositionNewCat,true);window.addEventListener('resize',repositionNewCat);
+document.addEventListener('mousedown',e=>{const box=document.querySelector('.newcat');if(box&&!box.contains(e.target)&&!(box._sel&&box._sel.contains(e.target))&&e.target.tagName!=='SELECT')box.remove()});
 function openNewCat(sel){document.querySelectorAll('.newcat').forEach(x=>x.remove());sel.value=sel.dataset.cur;
  const box=document.createElement('span');box.className='newcat';box.setAttribute('data-noboxdrag','');
  box.innerHTML='<input type="text" placeholder="Category name" maxlength="40"><span class="ico">'+ICONS.map((i,j)=>'<button type="button" data-i="'+i+'" class="'+(j===0?'on':'')+'"><svg viewBox="0 0 20 20" width="16" height="16" fill="#111">'+SVG[i]+'</svg></button>').join('')+'</span><input type="color" value="'+newPick.color+'"><button type="button" class="pill sm on" data-add>Add</button><button type="button" class="pill sm" data-cancel>Cancel</button>';
- sel.parentNode.appendChild(box);const inp=box.querySelector('input[type=text]');inp.focus();
+ document.body.appendChild(box);box._sel=sel;placeNewCat(box,sel);const inp=box.querySelector('input[type=text]');inp.focus({preventScroll:true});
  newPick={icon:'tag',color:newPick.color};
  box.addEventListener('click',ev=>{ev.stopPropagation();const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.i){newPick.icon=b.dataset.i;box.querySelectorAll('.ico button').forEach(x=>x.classList.toggle('on',x===b))}
