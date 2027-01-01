@@ -72,9 +72,6 @@ a{color:inherit}
 #showall.on,#showdelall.on{background:var(--red);color:#fff;border-color:var(--red)}
 .allbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .allscroll{max-height:560px;overflow:auto}
-#ovgrid.allwide #clbox{grid-column:1/-1}
-#alltx td.delc,#alltx th.delc,#rec td.delc,#rec th.delc{position:sticky;right:0;background:#fff;z-index:3}
-#alltx tbody tr:nth-child(even) td.delc,#rec tbody tr:nth-child(even) td.delc{background:inherit}
 .allscroll thead th{position:sticky;top:0;background:#fff;z-index:2}
 .ci{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;font-size:16px;flex:none}
 .ci.sq{border-radius:9px}
@@ -401,7 +398,7 @@ function catHeader(ms,m){const h=document.getElementById('cltitle');
 const yearsAvail=()=>{const ys=[...new Set(D.months.map(m=>m.slice(0,4)))];const cy=String(new Date().getFullYear());if(!ys.includes(cy))ys.push(cy);return ys.sort()};
 const yearMonths=y=>Array.from({length:12},(_,i)=>y+'-'+String(i+1).padStart(2,'0'));
 function render(){toggles();const {M,C}=agg();
- const ys=yearsAvail();if(!selYear||!ys.includes(selYear)){const cy=String(new Date().getFullYear());selYear=D.months.some(m=>m.startsWith(cy))?cy:(D.months.length?D.months[D.months.length-1].slice(0,4):cy)}
+ const ys=yearsAvail();if(!selYear||!ys.includes(selYear)){selYear=String(new Date().getFullYear())}
  const fy=document.getElementById('fy');fy.innerHTML=ys.map(y=>'<option'+(y===selYear?' selected':'')+'>'+y+'</option>').join('');
  document.getElementById('my').innerHTML=fy.innerHTML;
  const ym=yearMonths(selYear);
@@ -463,7 +460,6 @@ function overview(ms,tot,C,has){
  document.getElementById('mbars').innerHTML=ms.map(x=>'<div class="b'+(x===m?' on':'')+'" data-m="'+x+'"><em>'+(has.includes(x)?$0(tot(x)):'')+'</em><i style="height:'+(has.includes(x)?Math.max(2,Math.round(tot(x)/mx*140)):0)+'px"></i><span>'+MN[x.slice(5)]+'</span></div>').join('');
  ['msel','mbars'].forEach(id=>{const c=document.getElementById(id),on=c.querySelector('.on');if(on&&c.scrollWidth>c.clientWidth){c.scrollLeft=Math.max(0,on.offsetLeft-c.offsetLeft-c.clientWidth/2+on.offsetWidth/2)}});
  catHeader(ms,m);
- document.getElementById('ovgrid').classList.toggle('allwide',showAll);
  if(showAll){document.getElementById('clist').style.display='none';document.getElementById('allwrap').style.display='';renderAll(ms,m);return}
  document.getElementById('clist').style.display='';document.getElementById('allwrap').style.display='none';
  if(catMode==='year'){const yr=ms.filter(x=>has.includes(x));rows=Object.keys(C).map(c=>[c,yr.reduce((s,x)=>s+((C[c]||{})[x]||0),0)]).filter(r=>r[1]!==0||OV.custom.some(k=>k.name===r[0])).sort((a,b)=>b[1]-a[1]);const yp=rows.filter(r=>r[1]>0);const ys=yp.reduce((a,r)=>a+r[1],0)||1;document.getElementById('clist').innerHTML=rows.map(([c,v])=>{const p=v>0?v/ys*100:0;return '<a class="crow" href="#cat='+encodeURIComponent(c)+'">'+catIcon(c)+'<div><div class="nm">'+esc(c)+'</div><div class="bar"><i style="width:'+Math.min(100,p).toFixed(1)+'%;background:'+ccol(c)+'"></i></div></div><div class="amt"><span class="'+(v<0?'neg':'')+'">'+$(v)+'</span><span class="pct">'+p.toFixed(0)+'%</span></div></a>'}).join('')||'<div class="muted">—</div>';return}
@@ -625,7 +621,7 @@ document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest
  const dn=e.target.closest&&e.target.closest('#donut');
  if(dn){const r=dn.getBoundingClientRect();const dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);if(Math.hypot(dx,dy)<r.width/2-34)return;
   let ang=Math.atan2(dx,-dy)/(2*Math.PI);if(ang<0)ang+=1;const sl=JSON.parse(dn.dataset.slices||'[]');let acc=0;
-  for(const [c,f] of sl){acc+=f;if(ang<=acc+1e-9){allCat=c;showAll=true;showDelAll=false;catMode='month';render();document.getElementById('clbox').scrollIntoView({block:'start'});break}}
+  for(const [c,f] of sl){acc+=f;if(ang<=acc+1e-9){allCat=c;showAll=true;showDelAll=false;render();document.getElementById('clbox').scrollIntoView({block:'start'});break}}
   return}
  const da=e.target.closest&&e.target.closest('#showdelall');if(da){showDelAll=!showDelAll;render();return}
  const rd=e.target.closest&&e.target.closest('[data-rdel]');if(rd){e.preventDefault();delRec(rd.dataset.rdel);return}
