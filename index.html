@@ -273,7 +273,7 @@ const SVG={
  plane:'<path d="M10 2.5c.8 0 1.3 1 1.3 2.3v2.4l6 3.4v1.6l-6-1.8v3.3l1.8 1.4v1.2L10 15.5l-3.1.8v-1.2l1.8-1.4v-3.3l-6 1.8v-1.6l6-3.4V4.8c0-1.3.5-2.3 1.3-2.3z"/>',
  question:'<path d="M7.3 7.6a2.7 2.7 0 1 1 3.8 2.5c-.8.4-1.1.9-1.1 1.8" stroke="#111" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="10" cy="14.6" r="1"/>',
  tag:'<path d="M3 3h6.5l7.5 7.5-6.5 6.5L3 9.5z"/><circle cx="6.3" cy="6.3" r="1.2" fill="#fff"/>'};
-const ICONS=['tag','car','receipt','case','cash','heart','card','food','grad','film','family','bank','gift','cart','health','home','cash','chart','med','care','paw','bag','laptop','plane','food','laptop','car','film','grad','care','paw','health','film','med','tag','home'];
+const ICONS=['tag','car','receipt','case','cash','heart','card','food','grad','film','family','bank','gift','cart','health','home','chart','med','care','paw','bag','laptop','plane'];
 const NONSPEND=new Set(['Internal Transfers','Investment','Income','Savings Transfer','Credit Card Payment','Ignore','Reimbursement']);
 const OK='spt_overrides_v1';
 let OV=(()=>{try{const o=JSON.parse(localStorage[OK]||'{}');return {tx:o.tx||{},rc:o.rc||{},rf:o.rf||{},custom:o.custom||[],mr:o.mr||{},del:o.del||{},rdel:o.rdel||{},ty:o.ty||{},tmr:o.tmr||{},tys:o.tys||{},ct:o.ct||[],rt:o.rt||{},crt:o.crt||[],ed:o.ed||{}}}catch(e){return {tx:{},rc:{},rf:{},custom:[],mr:{},del:{},rdel:{},ty:{},tmr:{},tys:{},ct:[],rt:{},crt:[]}}})();
@@ -710,7 +710,7 @@ function openNewCat(sel){document.querySelectorAll('.newcat').forEach(x=>x.remov
  function add(){const n=inp.value.trim();if(!n){inp.focus();return}
   const ex=allCats().find(c=>c.toLowerCase()===n.toLowerCase());const name=ex||n;
   if(!ex)OV.custom.push({name,icon:newPick.icon,color:tint(newPick.color)});
-  saveOV();applyCat(sel.dataset.kind,sel.dataset.id,name)}}
+  saveOV();box.remove();applyCat(sel.dataset.kind,sel.dataset.id,name)}}
 
 function detail(c){document.getElementById('main').style.display='none';document.getElementById('detail').style.display='';
  document.getElementById('dtitle').innerHTML=catIcon(c)+' '+esc(c)+' by month';
